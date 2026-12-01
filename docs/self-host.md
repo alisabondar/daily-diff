@@ -106,4 +106,4 @@ npm run db:start
 npm run db:reset
 ```
 
-Then `npx supabase status` shows the local URL and keys. `scripts/seed-local-scrub.ts` publishes a fake scrub to the local stack without an LLM key, and `npm run db:rls` checks the row-level security policies.
+Then `npx supabase status` shows the local URL and keys. `scripts/seed-local-scrub.ts` publishes a fake scrub to the local stack without an LLM key, `npm run db:rls` checks the row-level security policies, and `npm run db:sync` runs the sign-in sync end to end against the local stack (two devices, changes and removals, user isolation, account deletion). Neither is part of `npm test`, which stays offline.
