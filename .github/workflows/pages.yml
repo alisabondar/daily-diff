@@ -35,12 +35,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           VITE_GITHUB_REPO: ${{ github.repository }}
       - name: Check the bundle carries no secret
-        run: |
-          # Key-shaped values only: supabase-js itself contains the bare prefix `sb_secret_`.
-          # c2VydmljZV9yb2xl is base64 for "service_role" inside a JWT.
-          if grep -rEl 'sb_secret_[A-Za-z0-9_-]{10,}|c2VydmljZV9yb2xl|sk-ant-[A-Za-z0-9_-]{10,}|sk-proj-[A-Za-z0-9_-]{10,}|AIza[0-9A-Za-z_-]{30,}' dist/web; then
-            echo 'A secret-looking value is in the bundle'; exit 1
-          fi
+        run: sh scripts/check-bundle.sh
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/web

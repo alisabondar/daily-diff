@@ -62,7 +62,18 @@ gh variable set LLM_MODEL --body "<model id from your provider's docs>"
 | `SCRUB_PROFILE` | Optional: a free-text description of what you care about; the scrub ranks by it |
 | `SCRUB_INCLUDE_REDDIT` | Optional: `true` to fetch Reddit feeds and comments (off on the public site) |
 
-## 4. Turn on Actions and Pages
+## 4. Turn on Actions and deploy the site
+
+Host the site on **Vercel** (recommended) or **GitHub Pages**.
+
+**Vercel:**
+
+1. At vercel.com, choose **Add New → Project** and import your fork. `vercel.json` already sets the install command, the build command and the output folder.
+2. Under **Environment Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (the same values as the repo variables), and `VITE_GITHUB_REPO` (`<you>/<repo>`). Deploy.
+3. Every push to `main` redeploys. Your site URL is `https://<project>.vercel.app` until you add a domain under **Settings → Domains**. Use that URL wherever the steps below say "site URL".
+
+**GitHub Pages:**
+
 
 1. **Actions** tab: enable workflows for the fork.
 2. **Settings → Pages**: set **Source** to **GitHub Actions** (or run `gh api -X POST repos/<you>/<repo>/pages -f build_type=workflow`). Until this is done, the **pages** workflow fails at `configure-pages` with "Get Pages site failed… Not Found".
@@ -72,9 +83,9 @@ gh variable set LLM_MODEL --body "<model id from your provider's docs>"
 
 Sign-in is optional for viewers; it syncs settings and favorites across devices.
 
-1. Create a GitHub OAuth app (**Settings → Developer settings → OAuth Apps**). Homepage: your Pages URL. Callback: `https://<project-ref>.supabase.co/auth/v1/callback`.
+1. Create a GitHub OAuth app (**Settings → Developer settings → OAuth Apps**). Homepage: your site URL. Callback: `https://<project-ref>.supabase.co/auth/v1/callback`.
 2. In Supabase: **Authentication → Sign In / Providers → GitHub**: enable it and paste the client ID and secret.
-3. **Authentication → URL Configuration**: set the Site URL to your Pages URL and add it to the redirect URLs.
+3. **Authentication → URL Configuration**: set the Site URL to your site URL and add it to the redirect URLs. If you serve the site from more than one address (Vercel, Pages, your own domain), add each one to the redirect URLs.
 
 ## 6. First scrub
 

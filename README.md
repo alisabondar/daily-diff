@@ -18,7 +18,7 @@ Want your own sources, your own LLM, or ranking by a free-text profile? Fork the
 ## How it works
 
 - **Scrub** (`.github/workflows/scrub.yml`): GitHub Actions runs `daily-diff scrub --scheduled` at 09:17 and 10:17 UTC. The first run that starts after 05:00 New York time scrubs; later runs that day skip. GitHub often starts scheduled runs hours late, so the digest can arrive later than 5am. The pipeline (fetch → group → score → enrich → summarize → compose) runs on a fresh database. Then it publishes an explicit list of fields to Supabase: titles, links, summaries, stats, tags, scores and the Learn section. Article text, comments and usage data never leave the job.
-- **Site** (`.github/workflows/pages.yml`): a static React app on GitHub Pages. Each viewer's copy filters and ranks the day's scrub in the browser and caches published days locally.
+- **Site:** a static React app hosted on Vercel (`vercel.json`), which redeploys on every push to `main`. The GitHub Pages workflow (`.github/workflows/pages.yml`) still works as a free alternative for forks. Each viewer's copy filters and ranks the day's scrub in the browser and caches published days locally.
 - **Sync:** optional GitHub sign-in. Settings, favorites, feedback and reading days are stored per user under Postgres row-level security.
 
 ## Configuration (the scrub)
@@ -38,7 +38,7 @@ Want your own sources, your own LLM, or ranking by a free-text profile? Fork the
 
 - No analytics or telemetry. The site talks only to its own Supabase project.
 - Before you sign in, your settings live only in your browser. After, each row is readable only by you, and **Delete account** removes everything.
-- Keys stay in GitHub Actions secrets. The site bundle carries only the public Supabase URL and the publishable key, and the deploy fails if anything key-shaped is in it.
+- Keys stay in GitHub Actions secrets. The site bundle carries only the public Supabase URL and the publishable key, and both deploys run `scripts/check-bundle.sh`, which fails the build if anything key-shaped is in it.
 
 ## More
 
