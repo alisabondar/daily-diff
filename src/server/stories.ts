@@ -34,7 +34,14 @@ export function serializeStories(db: Db, rows: Story[]) {
 }
 
 const WPM = 230;
-/** Estimated minutes to read the longest linked item (feeds often carry only an excerpt, so this is a floor). */
-export const readMinutes = (contents: string[]) => Math.max(1, Math.round(Math.max(0, ...contents.map((c) => c.split(/\s+/).filter(Boolean).length)) / WPM));
+const MIN_KNOWN_WORDS = 100;
+/**
+ * Minutes to read the longest linked item, or 0 when unknown: under 100 words is a feed teaser or a bare link
+ * (an HN link post carries no text), and showing "1 min" for those would be a guess.
+ */
+export function readMinutes(contents: string[]): number {
+  const words = Math.max(0, ...contents.map((c) => c.split(/\s+/).filter(Boolean).length));
+  return words < MIN_KNOWN_WORDS ? 0 : Math.max(1, Math.round(words / WPM));
+}
 
 export const storyById = (db: Db, id: number) => db.select().from(stories).where(and(eq(stories.id, id))).get();

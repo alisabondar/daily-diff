@@ -15,6 +15,9 @@ export function stripHtml(s: string): string {
     .trim();
 }
 
+/** Stored article text per item. Prompts take their own smaller slices; the full length feeds the read-time estimate. */
+export const CONTENT_CAP = 60_000;
+
 export function truncate(s: string, n: number): string {
   if (s.length <= n) return s;
   const cut = s.slice(0, n - 1);

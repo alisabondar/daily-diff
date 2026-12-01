@@ -23,6 +23,12 @@ export function mediaOf(story: StoryT): { kind: 'Video' | 'Podcast'; url: string
   return audio ? { kind: 'Podcast', url: audio } : null;
 }
 
+/**
+ * "N min" when the read time is worth showing. Hidden for videos and podcasts (the pill says what they are) and below
+ * 2 minutes: 0 means unknown, and scrubs before 2026-12-02 stored 1 for every teaser-only story.
+ */
+export const readLabel = (story: StoryT) => (story.readMinutes >= 2 && !mediaOf(story) ? `${story.readMinutes} min` : null);
+
 /** A filled "▶ Video" / "▶ Podcast" pill that opens the media, placed before a story's title. */
 export function PlayBadge({ story }: { story: StoryT }) {
   const media = mediaOf(story);
@@ -116,8 +122,7 @@ export function StoryCard({ story, date }: { story: StoryT; date?: string }) {
         {date && <><a href={`#/d/${date}`} className={quiet}>{dayLabel(date)}</a><span>·</span></>}
         {story.topic !== 'other' && <><span className="font-semibold" style={{ color }}>{TOPIC_LABEL[story.topic]}</span><span>·</span></>}
         {link && <span>{link.sourceTitle}{story.links.length > 1 ? ` +${story.links.length - 1}` : ''}</span>}
-        <span>·</span>
-        <span>{story.readMinutes} min</span>
+        {readLabel(story) && <><span>·</span><span>{readLabel(story)}</span></>}
       </div>
       <h3 className="mt-1 text-lg font-semibold leading-snug">
         <PlayBadge story={story} />

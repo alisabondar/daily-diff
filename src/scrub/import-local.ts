@@ -1,6 +1,6 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { digests, favorites, favoriteTags, feedback, reads } from '../db/schema.js';
+import { digests, favorites, favoriteTags, feedback, reads, stories } from '../db/schema.js';
 import type { PublishedStory } from '../shared/published.js';
 import type { LocalState } from '../web/data/local.js';
 import { mergeLocalIntoRemote, type UserStore } from '../web/data/sync.js';
@@ -21,6 +21,8 @@ export async function importLocal({ db, scrubStore, userStore }: { db: Db; scrub
   const published = new Map<number, PublishedStory>();
   let scrubs = 0;
   for (const d of db.select().from(digests).where(eq(digests.status, 'done')).orderBy(asc(digests.date)).all()) {
+    // An interrupted local scrub can be marked done with unscored stories; publishing it would bury the real days.
+    if (db.select({ id: stories.id }).from(stories).where(and(eq(stories.digestId, d.id), isNull(stories.score))).get()) continue;
     const { scrub, keyById } = publishWithKeys(db, d.id, { allowReddit: false });
     await scrubStore.upsertScrub(scrub);
     scrubs++;

@@ -43,3 +43,10 @@
 
 - The site is built for Vercel (`vercel.json`), with Pages kept as the free option for forks. Both builds run `scripts/check-bundle.sh`, so the "no secret in the bundle" invariant holds on either host.
 - `import-local` damaged hosted data. The local app's Nov 27 digest had 464 unscored stories. Importing it published them as the newest day, and because `scrub_stories` is keyed by story key alone, about 69 stories moved out of Nov 24 into it. Cleaning this up needs a delete in the hosted database. Open: `import-local` should skip digests whose stories are unscored.
+
+## Read time showed "1 min" on nearly every story (fixed 2026-12-02)
+
+- Cause: `readMinutes` counted words in the stored feed text. That text was capped at 6,000 characters and often just a teaser, because RSS parsing read the `description` and ignored `content:encoded`. HN link posts carry no text at all. So almost everything hit the 1-minute floor.
+- Fix: RSS prefers `content:encoded`, and stored content is capped at 60,000 characters. Prompts still take their own 6,000/8,000-character slices, so LLM cost is unchanged. `readMinutes` returns 0 (unknown) under 100 words. The site shows a read time only from 2 minutes up and never on videos or podcasts, so data published before the fix stops showing "1 min".
+- `tests/api.test.ts` now expects 0 for its one-line fixture post, which was `>= 1` under the old rule.
+- `import-local` now skips a digest that has unscored stories (the cause of the Nov 27 problem).

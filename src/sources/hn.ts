@@ -1,4 +1,4 @@
-import { fetchWithTimeout, stripHtml, truncate } from './text.js';
+import { CONTENT_CAP, fetchWithTimeout, stripHtml, truncate } from './text.js';
 import type { FetchOpts, RawItem, Source } from './types.js';
 
 const API = 'https://hn.algolia.com/api/v1';
@@ -25,7 +25,7 @@ export async function fetchHn(source: Source, since: number, opts: FetchOpts = {
       title: h.title,
       author: h.author,
       excerpt: truncate(text, 1000),
-      content: truncate(text, 6000),
+      content: truncate(text, CONTENT_CAP),
       mediaUrl: null,
       discussionUrl: itemPage(h.objectID),
       hnId: Number(h.objectID),

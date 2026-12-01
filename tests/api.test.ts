@@ -113,7 +113,7 @@ test('GET /api/digests/:date returns sections, stories, links and learn; 400 / 4
   const story = json.highlights[0].stories[0];
   expect(Object.keys(story).sort()).toEqual(['category', 'cons', 'favorite', 'id', 'links', 'pros', 'readMinutes', 'stats', 'summary', 'title', 'topic']);
   expect(story.topic).toMatch(/^(ai|dev-tools|security|infra|industry|research|other)$/);
-  expect(story.readMinutes).toBeGreaterThanOrEqual(1);
+  expect(story.readMinutes).toBe(0); // the fixture post is one line: read time unknown
   expect(story.links[0]).toHaveProperty('sourceTitle');
   expect(story.favorite).toBeNull();
   expect(json.more.map((m: any) => m.section)).toEqual(expect.arrayContaining(['podcasts']));

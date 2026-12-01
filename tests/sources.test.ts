@@ -133,3 +133,10 @@ test('redditComments returns null on a 403 and on a network error', async () => 
   const boom = (async () => { throw new Error('ECONNRESET'); }) as unknown as typeof fetch;
   expect(await redditComments('https://www.reddit.com/r/x/comments/1/', { fetchFn: boom })).toBeNull();
 });
+
+test('RSS prefers content:encoded (the full article) over the description teaser and keeps long articles whole', async () => {
+  const [item] = await fetchRss(source(), since, { fetchFn: fakeFetch({ 'https://src.dev/feed': fixture('feeds/blog-encoded.xml') }) });
+  expect(item!.content).toContain('FULL-ARTICLE-START');
+  expect(item!.content).toContain('FULL-ARTICLE-END');
+  expect(item!.content).not.toContain('Teaser only');
+});

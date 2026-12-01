@@ -88,3 +88,14 @@ test('the local database file is byte-identical after an import', async () => {
   db.$client.pragma('wal_checkpoint(TRUNCATE)');
   expect(hash()).toBe(before);
 });
+
+test('a digest with unscored stories (an interrupted local scrub) is not published', async () => {
+  const { db, blog } = setup();
+  const d = seedDigest(db, { date: '2026-11-19', status: 'done', stage: 8 });
+  const s = db.insert(stories).values({ digestId: d.id, title: 'raw', score: null, category: 'tool' }).returning().get();
+  db.insert(storyItems).values({ storyId: s.id, itemId: seedItem(db, blog.id, { url: 'https://c.dev/3' }).id }).run();
+  const scrubs = new MemScrubs();
+  const counts = await importLocal({ db, scrubStore: scrubs, userStore: new MemUser(remote()) });
+  expect([...scrubs.scrubs.keys()].sort()).toEqual(['2026-11-16', '2026-11-17']);
+  expect(counts.scrubs).toBe(2);
+});

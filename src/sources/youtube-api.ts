@@ -1,4 +1,4 @@
-import { fetchWithTimeout, truncate } from './text.js';
+import { CONTENT_CAP, fetchWithTimeout, truncate } from './text.js';
 import type { FetchOpts, RawItem, Source } from './types.js';
 
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -38,7 +38,7 @@ export async function fetchYoutubeApi(source: Source, since: number, { fetchFn, 
       title: snippet.title,
       author: snippet.channelTitle,
       excerpt: truncate(snippet.description, 1000),
-      content: truncate(snippet.description, 6000),
+      content: truncate(snippet.description, CONTENT_CAP),
       mediaUrl: null,
       discussionUrl: null,
       hnId: null,
