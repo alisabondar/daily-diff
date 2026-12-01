@@ -6,7 +6,7 @@ const HELP = `daily-diff ${VERSION} — a local-first daily AI & tech briefing
 
 Usage: daily-diff [--port <n>]
        daily-diff scrub [--scheduled]   run the shared scrub and publish it to Supabase
-                                         (--scheduled: only 05:00–06:59 ET, once a day)
+                                         (--scheduled: after 05:00 ET, once a day)
        daily-diff import-local --email <e>  copy ~/.daily-diff into Supabase once
 
   --port <n>   port to serve on (default 4242), bound to 127.0.0.1

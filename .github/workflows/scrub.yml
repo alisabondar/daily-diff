@@ -1,5 +1,5 @@
 # The shared morning scrub (Phase 8, step 35).
-# Runs at 09:17 and 10:17 UTC; `scrub --scheduled` keeps only the run that falls 05:00–06:59 America/New_York
+# Runs at 09:17 and 10:17 UTC; `scrub --scheduled` publishes from 05:00 America/New_York onward, once a day (GitHub often starts these hours late)
 # and skips if today is already published, so exactly one scrub goes out per day across daylight-saving changes.
 # :17 avoids the top-of-hour queue. Manual runs (workflow_dispatch) always scrub.
 #

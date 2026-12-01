@@ -5,7 +5,7 @@ import { runScrub } from './publish.js';
 import { alreadyPublished, isScrubHour } from './schedule.js';
 import { createSupabaseScrubStore } from './supabase-store.js';
 
-/** `daily-diff scrub [--scheduled]`: with --scheduled it runs only between 05:00 and 06:59 ET and only if today isn't published yet. reads SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, LLM_* and SCRUB_* from the environment. Returns the exit code. */
+/** `daily-diff scrub [--scheduled]`: with --scheduled it runs only from 05:00 ET to the end of the ET day, and only if today isn't published yet. reads SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, LLM_* and SCRUB_* from the environment. Returns the exit code. */
 export async function runScrubCommand(scheduled = false): Promise<number> {
   const url = envValue('SUPABASE_URL')?.value;
   const serviceKey = envValue('SUPABASE_SERVICE_ROLE_KEY')?.value;
@@ -18,7 +18,7 @@ export async function runScrubCommand(scheduled = false): Promise<number> {
   const now = new Date();
   try {
     if (scheduled && !isScrubHour(now)) {
-      console.log('Not 05:00–06:59 in America/New_York; skipping.');
+      console.log('Before 05:00 in America/New_York; skipping.');
       return 0;
     }
     if (scheduled && (await alreadyPublished(store, localDate(now)))) {

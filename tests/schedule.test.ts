@@ -14,11 +14,18 @@ test('summer (EDT): 09:17 UTC is 05:17 and runs; 10:17 UTC is 06:17 and is still
   expect(at('2026-07-15T10:17:00Z')).toBe(true);
 });
 
-test('the window is 05:00–06:59 ET', () => {
+test('the window is 05:00 ET to the end of the ET day', () => {
   expect(at('2026-01-15T09:59:00Z')).toBe(false); // 04:59 EST
   expect(at('2026-01-15T10:00:00Z')).toBe(true); // 05:00 EST
-  expect(at('2026-01-15T11:59:00Z')).toBe(true); // 06:59 EST
-  expect(at('2026-01-15T12:00:00Z')).toBe(false); // 07:00 EST
+  expect(at('2026-01-15T12:00:00Z')).toBe(true); // 07:00 EST
+  expect(at('2026-01-16T04:59:00Z')).toBe(true); // 23:59 EST
+  expect(at('2026-01-16T05:00:00Z')).toBe(false); // 00:00 EST, the next day
+  expect(at('2026-01-16T05:30:00Z')).toBe(false); // 00:30 EST
+});
+
+test('a run GitHub starts hours late still publishes that day', () => {
+  expect(at('2026-11-26T19:41:42Z')).toBe(true); // 14:41 EST, an actual late start
+  expect(at('2026-07-15T20:41:00Z')).toBe(true); // 16:41 EDT
 });
 
 test('daylight-saving transition days (2026-03-08 spring forward, 2026-11-01 fall back)', () => {

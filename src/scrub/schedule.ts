@@ -3,13 +3,12 @@ import type { ScrubStore } from './store.js';
 const etHour = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' });
 
 /**
- * True from 05:00 to 06:59 in America/New_York. The workflow is scheduled at 09:17 and 10:17 UTC; one of them is
- * 05:17 ET all year, and the other falls outside the window (winter) or is skipped because today is already
- * published (summer). The two-hour window lets a delayed summer run still go out.
+ * True from 05:00 to the end of the day in America/New_York. The workflow is scheduled at 09:17 and 10:17 UTC (05:17
+ * ET in winter or summer), but GitHub often starts scheduled runs hours late, so any run later that day still
+ * publishes. `alreadyPublished` makes every run after the first one skip.
  */
 export function isScrubHour(now: Date): boolean {
-  const hour = Number(etHour.format(now));
-  return hour === 5 || hour === 6;
+  return Number(etHour.format(now)) >= 5;
 }
 
 /** True when the scrub for `date` (YYYY-MM-DD) is already published, so a second scheduled run skips. */
