@@ -64,3 +64,27 @@
 @keyframes page-in {
   from { opacity: 0; transform: translateY(4px); }
 }
+
+/* Phones: one step up on the type scale (body 17px, captions 13px), in line with iOS Body/Footnote sizes. */
+@media (max-width: 639px) {
+  :root {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+  }
+  body { font-size: 1.0625rem; }
+}
+/* Loading screen (components/Loading.tsx). It fades in after 200ms so a fast load never flashes it. */
+.loading { animation: loading-show 200ms ease-out 200ms both; }
+@keyframes loading-show { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-out { animation: loading-out 3s ease-in-out infinite; }
+  .loading-in { animation: loading-in 3s ease-in-out infinite; }
+}
+@keyframes loading-out {
+  0%, 20% { opacity: 1; text-decoration: none; }
+  45%, 100% { opacity: 0.3; text-decoration: line-through; }
+}
+@keyframes loading-in {
+  0%, 40% { opacity: 0; transform: translateX(-6px); }
+  60%, 100% { opacity: 1; transform: none; }
+}

@@ -12,19 +12,39 @@ export type StoryT = PublishedStory;
 
 export const videoLink = (story: StoryT) => story.links.find((l) => /^https:\/\/(www\.)?youtube\.com\/watch\?/.test(l.url))?.url;
 
-/** Save · Discuss · Listen · Less like this, shared by every story layout. */
+const AUDIO = /\.(mp3|m4a|aac|ogg|oga|opus|wav)$/i;
+
+/** The story's video or podcast episode, if it has one. A video wins over an audio file. */
+export function mediaOf(story: StoryT): { kind: 'Video' | 'Podcast'; url: string } | null {
+  const video = videoLink(story);
+  if (video) return { kind: 'Video', url: video };
+  // Feeds attach images as enclosures too, so only an audio file counts as a podcast.
+  const audio = story.links.map((l) => l.mediaUrl).find((u) => u && AUDIO.test(u.split(/[?#]/)[0]!));
+  return audio ? { kind: 'Podcast', url: audio } : null;
+}
+
+/** A filled "▶ Video" / "▶ Podcast" pill that opens the media, placed before a story's title. */
+export function PlayBadge({ story }: { story: StoryT }) {
+  const media = mediaOf(story);
+  if (!media) return null;
+  return (
+    <a href={media.url} {...ext} aria-label={`Play ${media.kind.toLowerCase()}`}
+      className="mr-2 inline-flex -translate-y-px items-center gap-1 rounded-full bg-neutral-800 py-0.5 pl-1.5 pr-2 align-middle text-xs font-semibold leading-none text-neutral-50 hover:bg-neutral-600 dark:bg-neutral-200 dark:text-neutral-900 dark:hover:bg-neutral-400">
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor"><path d="M5 3.5v9l7.5-4.5z" /></svg>
+      {media.kind}
+    </a>
+  );
+}
+
+/** Save · Discuss · Less like this, shared by every story layout. */
 export function Actions({ story }: { story: StoryT }) {
   const store = useStore();
   const [noted, setNoted] = useState(false);
   const discussion = story.links.find((l) => l.discussionUrl)?.discussionUrl;
-  const media = story.links.find((l) => l.mediaUrl)?.mediaUrl;
-  const video = videoLink(story);
   return (
     <div className="mt-2 flex items-start gap-4 text-xs text-neutral-500">
       <FavoriteButton storyKey={story.key} />
       {discussion && <a href={discussion} {...ext} className={quiet}>Discuss</a>}
-      {video && video !== story.links[0]?.url && <a href={video} {...ext} className={quiet}>▶ Watch</a>}
-      {media && <a href={media} {...ext} className={quiet}>Listen</a>}
       {noted ? (
         <span>Noted, you’ll see less like this</span>
       ) : (
@@ -100,6 +120,7 @@ export function StoryCard({ story, date }: { story: StoryT; date?: string }) {
         <span>{story.readMinutes} min</span>
       </div>
       <h3 className="mt-1 text-lg font-semibold leading-snug">
+        <PlayBadge story={story} />
         {link ? <a href={link.url} {...ext} className="hover:underline">{story.title}</a> : story.title}
       </h3>
       {story.summary && <p className="mt-1.5 text-[1.0625rem] leading-relaxed text-neutral-600 dark:text-neutral-300">{story.summary}</p>}

@@ -3,7 +3,7 @@ import type { QuizQuestion as Question } from '../../shared/enums.js';
 import type { Streak } from '../../streak.js';
 import type { ReadBody } from '../data/store';
 
-export const streakText = (s: Streak) => (s.current > 0 ? `🔥 ${s.current}-day streak` : 'Start a streak today');
+export const streakText = (s: Streak) => `🔥 ${s.current}-day streak`;
 
 /** "Close the diff": the day's quiz, one question at a time, ending in a score line (step 26). */
 export function FinishLine({ quiz, concept, record, streak }: { quiz: Question[]; concept: string; record: ((b: ReadBody) => void) | null; streak: Streak | null }) {
@@ -36,7 +36,7 @@ export function FinishLine({ quiz, concept, record, streak }: { quiz: Question[]
       {done ? (
         <p className="mt-4 text-lg">
           <span className="font-semibold">{correct}/{quiz.length} correct</span>
-          {streak && record && <span className="text-neutral-600 dark:text-neutral-300"> · {streakText(streak)}</span>}
+          {streak && record && streak.current > 0 && <span className="text-neutral-600 dark:text-neutral-300"> · {streakText(streak)}</span>}
         </p>
       ) : (
         <div className="mt-4 space-y-2">

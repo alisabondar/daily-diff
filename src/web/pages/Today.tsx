@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FinishLine, streakText } from '../components/FinishLine';
 import { FavoriteButton } from '../components/FavoriteButton';
-import { Actions, ModelDetails, videoLink, type StoryT } from '../components/StoryCard';
+import { Actions, ModelDetails, PlayBadge, type StoryT } from '../components/StoryCard';
+import { Loading } from '../components/Loading';
 import { LearnSection, learnOf } from '../components/LearnSection';
 import { rankAll, rankView } from '../data/rank';
 import { useDay } from '../data/use-day';
@@ -31,6 +32,7 @@ function TopStory({ story, n }: { story: StoryT; n: number }) {
       </div>
       <div>
         <h2 className="text-xl font-semibold leading-snug">
+          <PlayBadge story={story} />
           {link ? <a href={link.url} target="_blank" rel="noreferrer" className="hover:underline">{story.title}</a> : story.title}
         </h2>
         {story.summary && <p className="mt-1.5 text-[1.0625rem] leading-relaxed text-neutral-600 dark:text-neutral-300">{story.summary}</p>}
@@ -43,16 +45,57 @@ function TopStory({ story, n }: { story: StoryT; n: number }) {
 
 export function MoreItem({ story }: { story: StoryT }) {
   const link = story.links[0];
-  const video = videoLink(story);
   return (
     <li className="py-1.5">
+      <PlayBadge story={story} />
       {link ? <a href={link.url} target="_blank" rel="noreferrer" className="font-semibold leading-snug hover:underline">{story.title}</a> : <span className="font-semibold">{story.title}</span>}
       <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-neutral-500">
         <span>{link?.sourceTitle} · {story.readMinutes} min</span>
-        {video && video !== link?.url && <a href={video} target="_blank" rel="noreferrer" className="hover:text-neutral-900 dark:hover:text-neutral-100">▶ Watch</a>}
         <FavoriteButton storyKey={story.key} />
       </div>
     </li>
+  );
+}
+
+type Group = { key: string; label: string; color: string; stories: StoryT[] };
+
+/** Topic columns at the current width, matching Tailwind's breakpoints: 1 on phones, 2 from sm, 3 from lg. */
+function useColumns() {
+  const get = () => (typeof matchMedia !== 'function' ? 1 : matchMedia('(min-width: 1024px)').matches ? 3 : matchMedia('(min-width: 640px)').matches ? 2 : 1);
+  const [n, setN] = useState(get);
+  useEffect(() => {
+    const onResize = () => setN(get());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return n;
+}
+
+/** Deal topics, in order, onto whichever column is shortest so far, so the next topic fills the gap under a short one. */
+function pack(groups: Group[], n: number): Group[][] {
+  const cols = Array.from({ length: n }, () => ({ height: 0, groups: [] as Group[] }));
+  for (const g of groups) {
+    const col = cols.reduce((a, b) => (b.height < a.height ? b : a));
+    col.groups.push(g);
+    col.height += g.stories.length + 2; // a story is about one unit tall; a heading plus the gap above it, about two
+  }
+  return cols.map((c) => c.groups);
+}
+
+/** One topic's stories. On phones the list starts collapsed behind its heading, so the page stays short. */
+function TopicGroup({ g, collapsible }: { g: Group; collapsible: boolean }) {
+  const heading = <>{g.label} · {g.stories.length}</>;
+  const list = <ul>{g.stories.map((s) => <MoreItem key={s.key} story={s} />)}</ul>;
+  const head = 'border-b pb-1 text-xs font-semibold uppercase tracking-wider';
+  if (!collapsible) return <div><h3 className={head} style={{ color: g.color, borderColor: g.color }}>{heading}</h3>{list}</div>;
+  return (
+    <details className="group">
+      <summary className={`${head} flex list-none items-center justify-between py-3 [&::-webkit-details-marker]:hidden`} style={{ color: g.color, borderColor: g.color }}>
+        <h3>{heading}</h3>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4" /></svg>
+      </summary>
+      {list}
+    </details>
   );
 }
 
@@ -60,6 +103,7 @@ export function MoreItem({ story }: { story: StoryT }) {
 export function Today({ date }: { date?: string }) {
   const store = useStore();
   const { state } = store;
+  const columns = useColumns();
   const { latest, shown, scrub, missing, error } = useDay(date);
   const end = useRef<HTMLParagraphElement>(null);
   // Reading counts toward the streak only on the latest scrub (step 26).
@@ -69,7 +113,7 @@ export function Today({ date }: { date?: string }) {
   const highlights = view ? view.highlights.flatMap((g) => g.stories) : [];
   const top = highlights.slice(0, 3);
   const rest = view ? [...highlights.slice(3), ...view.more.flatMap((g) => g.stories)] : [];
-  const groups = TOPIC_ORDER.map((t) => ({ key: t, label: TOPIC_LABEL[t]!, color: topicColor(t), stories: rest.filter((s) => s.topic === t) }));
+  const groups: Group[] = TOPIC_ORDER.map((t) => ({ key: t, label: TOPIC_LABEL[t]!, color: topicColor(t), stories: rest.filter((s) => s.topic === t) }));
   const all = [...top, ...rest];
   const total = scrub ? rankAll(scrub.stories, state).length : 0;
   const allHref = date ? `#/d/${date}/all` : '#/all';
@@ -95,6 +139,7 @@ export function Today({ date }: { date?: string }) {
 
   return (
     <div>
+      {!scrub && !error && !missing && latest !== null && <Loading />}
       {error && <p className="text-neutral-500">Couldn’t load the digest: {error}</p>}
       {latest === null && !date && <p className="text-neutral-500">No digest has been published yet. The first one goes out at about 5:30am ET.</p>}
       {missing && shown && <p className="py-10 text-center text-neutral-500">No digest for {new Date(`${shown}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. <a href="#/archive" className="underline underline-offset-2">See the archive</a></p>}
@@ -107,18 +152,17 @@ export function Today({ date }: { date?: string }) {
                 <span key={i}>{i > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></span>
               ))}
             </p>
-            {isToday && streak && <p className="mt-1 text-xs text-neutral-500">{streakText(streak)}{streak.readToday ? ' · read today ✓' : ''}</p>}
+            {isToday && streak && streak.current > 0 && <p className="mt-1 text-xs text-neutral-500">{streakText(streak)}{streak.readToday ? ' · read today ✓' : ''}</p>}
           </header>
           {all.length === 0 && <p className="py-10 text-center text-neutral-500">Quiet day — nothing above your relevance threshold in the packs you follow.</p>}
           {top.length > 0 && <div className="divide-y divide-neutral-200 dark:divide-neutral-800">{top.map((s, i) => <TopStory key={s.key} story={s} n={i + 1} />)}</div>}
           {groups.some((g) => g.stories.length) && (
             <section className="mt-6 border-t border-neutral-400 pt-4">
               <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">More by topic</h2>
-              <div className="mt-3 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-                {groups.filter((g) => g.stories.length).map((g) => (
-                  <div key={g.key}>
-                    <h3 className="border-b pb-1 text-xs font-semibold uppercase tracking-wider" style={{ color: g.color, borderColor: g.color }}>{g.label} · {g.stories.length}</h3>
-                    <ul>{g.stories.map((s) => <MoreItem key={s.key} story={s} />)}</ul>
+              <div className="mt-3 flex gap-8">
+                {pack(groups.filter((g) => g.stories.length), columns).map((col, i) => (
+                  <div key={i} className={`min-w-0 flex-1 ${columns === 1 ? '' : 'space-y-6'}`}>
+                    {col.map((g) => <TopicGroup key={g.key} g={g} collapsible={columns === 1} />)}
                   </div>
                 ))}
               </div>

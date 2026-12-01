@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PublishedStory } from '../../shared/published.js';
+import { Loading } from '../components/Loading';
 import { StoryCard } from '../components/StoryCard';
 import { useStore } from '../data/store';
 
@@ -25,7 +26,7 @@ export function Favorites() {
     .filter((s) => byKey.has(s.key) && (!tag || byKey.get(s.key)!.tags.includes(tag)))
     .sort((a, b) => byKey.get(b.key)!.createdAt - byKey.get(a.key)!.createdAt);
 
-  if (!stories) return null;
+  if (!stories) return <Loading label="loading your favorites…" />;
   const chip = (active: boolean) => `rounded-full px-3 py-1 text-sm ${active ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'bg-neutral-200/60 text-neutral-600 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'}`;
   return (
     <div>
@@ -36,7 +37,7 @@ export function Favorites() {
           <button key={t} onClick={() => setTag(t)} className={chip(tag === t)}>{t} <span className="opacity-60">{n}</span></button>
         ))}
       </div>}
-      {shown.length === 0 && <p className="py-10 text-center text-neutral-500">{!tag && <span aria-hidden className="mb-2 block text-3xl text-neutral-400">☆</span>}{tag ? `Nothing tagged “${tag}”.` : <>Nothing saved yet. Use <span className="whitespace-nowrap">☆ Save</span> on any story to keep it here.</>}</p>}
+      {shown.length === 0 && <p className="py-10 text-center text-neutral-500">{tag ? `Nothing tagged “${tag}”.` : <>Nothing saved yet. Use <span className="whitespace-nowrap">☆ Save</span> on any story to keep it here.</>}</p>}
       {shown.map((s) => <StoryCard key={s.key} story={s} date={s.date} />)}
     </div>
   );

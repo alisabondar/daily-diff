@@ -25,3 +25,16 @@
 - **Layout:** Settings now uses grouped boxes, like Linear's preferences. The groups are Sync, Interests (Topics, Keywords), Front page (Highlights, Filter) and Less like this.
 - **Filter levels:** Off, Light, Balanced and Strict set `relevanceThreshold` to 0, 3, 5 and 7. The stored field is still the 0–10 integer and ranking is unchanged. A saved value between two levels keeps working, and the control highlights the highest level at or below it. Values 1, 2, 4, 6 and 8–10 can no longer be picked from the UI.
 - **Tagline:** "a calm morning read" follows the browser's local hour: morning, afternoon, evening or late-night.
+
+## Front page and mobile polish (user-requested, 2026-11-24)
+
+- "More by topic" places each topic in the shortest column so far, instead of a strict grid row. On phones each topic starts collapsed behind its heading.
+- Videos and podcasts get a "▶ Video" / "▶ Podcast" pill before the title, replacing the separate "▶ Watch" / "Listen" actions. A podcast must be an audio file: feeds also attach images as enclosures, which used to show a bogus "Listen" link.
+- The streak line shows only once a streak exists ("Start a streak today" is gone).
+- Phones get a one-step larger type scale (body 17px, captions 13px), and onboarding drops its box on phones.
+
+## Scheduled scrub never runs: GitHub fires the cron hours late (resolved 2026-12-01)
+
+- `scrub.yml` is scheduled for 09:17 and 10:17 UTC, and `scrub --scheduled` publishes only between 05:00 and 06:59 America/New_York.
+- On 11-24, 11-25 and 11-26 GitHub started those runs between 18:59 and 20:41 UTC, about 10 hours late. Every run logged "Not 05:00–06:59 in America/New_York; skipping." So nothing has published since the manual run on 11-24.
+- Proposed fix: a scheduled run publishes any time from 05:00 ET until the end of the ET day, as long as today isn't published yet. `alreadyPublished` already makes a second run skip. Approved and done 2026-12-01: `isScrubHour` is now true from 05:00 to 23:59 ET, with updated tests, build plan, README and workflow comment.

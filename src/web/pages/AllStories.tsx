@@ -1,5 +1,6 @@
 import { rankAll } from '../data/rank';
 import { useStore } from '../data/store';
+import { Loading } from '../components/Loading';
 import { useDay } from '../data/use-day';
 import { TOPIC_LABEL, TOPIC_ORDER, topicColor } from '../topics';
 import { MoreItem } from './Today';
@@ -15,6 +16,7 @@ export function AllStories({ date }: { date?: string }) {
   return (
     <div>
       <a href={date ? `#/d/${date}` : '#/'} className="text-sm text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100">← Back to the front page</a>
+      {!scrub && !error && !missing && latest !== null && <Loading />}
       {error && <p className="text-neutral-500">Couldn’t load the digest: {error}</p>}
       {latest === null && !date && <p className="text-neutral-500">No digest has been published yet.</p>}
       {missing && <p className="text-neutral-500">No digest for {shown}.</p>}
