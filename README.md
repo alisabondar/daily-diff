@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/d92db50f-ec4b-41bc-b768-570ce63376e5
 
 ## Use it
 
-Open the site, pick topics, keywords and packs, and read. Nothing leaves your browser until you finish setup. Sign in with GitHub to sync settings and favorites between devices (optional).
+Open **[daily-diff-news.vercel.app](https://daily-diff-news.vercel.app)**, pick topics, keywords and packs, and read. Nothing leaves your browser until you finish setup. Sign in with GitHub to sync settings and favorites between devices (optional).
 
 - **Suggest a source:** the Sources page links to a pre-filled issue, or open a pull request that edits `src/packs/*.json`.
 - **"Less like this"** ranks that topic and source lower for you only.
@@ -17,7 +17,7 @@ Want your own sources, your own LLM, or ranking by a free-text profile? Fork the
 
 ## How it works
 
-- **Scrub** (`.github/workflows/scrub.yml`): GitHub Actions runs `daily-diff scrub --scheduled` at 09:17 and 10:17 UTC. The first run that starts after 05:00 New York time scrubs; later runs that day skip. GitHub often starts scheduled runs hours late, so the digest can arrive later than 5am. The pipeline (fetch → group → score → enrich → summarize → compose) runs on a fresh database. Then it publishes an explicit list of fields to Supabase: titles, links, summaries, stats, tags, scores and the Learn section. Article text, comments and usage data never leave the job.
+- **Scrub** (`.github/workflows/scrub.yml`): GitHub Actions runs `daily-diff scrub --scheduled` at 09:17 and 10:17 UTC, with a 15:17 UTC backup. The first run that starts after 05:00 New York time scrubs; later runs that day skip. GitHub often starts scheduled runs hours late, so the digest can arrive later than 5am. The pipeline (fetch → group → score → enrich → summarize → compose) runs on a fresh database. Then it publishes an explicit list of fields to Supabase: titles, links, summaries, stats, tags, scores and the Learn section. Article text, comments and usage data never leave the job.
 - **Site:** a static React app hosted on Vercel (`vercel.json`), which redeploys on every push to `main`. The GitHub Pages workflow (`.github/workflows/pages.yml`) still works as a free alternative for forks. Each viewer's copy filters and ranks the day's scrub in the browser and caches published days locally.
 - **Sync:** optional GitHub sign-in. Settings, favorites, feedback and reading days are stored per user under Postgres row-level security.
 
