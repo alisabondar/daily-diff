@@ -59,7 +59,7 @@ export function Onboarding({ onFinish, signIn }: { onFinish: () => void; signIn?
               <li key={p.id}>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={chosen.includes(p.id)} onChange={(e) => { setPacksTouched(true); setChosen(e.target.checked ? [...chosen, p.id] : chosen.filter((x) => x !== p.id)); }} />
-                  {p.emoji} {p.name} <span className="text-sm text-neutral-500">· {p.sourceCount} sources</span>
+                  {p.emoji} {p.name} <span className="text-sm text-neutral-500">· {p.sourceCount} {p.sourceCount === 1 ? 'source' : 'sources'}</span>
                 </label>
               </li>
             ))}

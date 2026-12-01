@@ -109,13 +109,17 @@ export function Today({ date }: { date?: string }) {
   // Reading counts toward the streak only on the latest scrub (step 26).
   const isToday = !date && !!shown;
 
-  const view = scrub ? rankView(scrub.stories, state) : null;
+  // "Less like this" applies from the next visit: re-ranking at once would pull the story out from under the reader.
+  const frozen = useRef<{ day: string | null; feedback: typeof state.feedback }>({ day: null, feedback: state.feedback });
+  if (frozen.current.day !== shown) frozen.current = { day: shown, feedback: state.feedback };
+  const ranked = { ...state, feedback: frozen.current.feedback };
+  const view = scrub ? rankView(scrub.stories, ranked) : null;
   const highlights = view ? view.highlights.flatMap((g) => g.stories) : [];
   const top = highlights.slice(0, 3);
   const rest = view ? [...highlights.slice(3), ...view.more.flatMap((g) => g.stories)] : [];
   const groups: Group[] = TOPIC_ORDER.map((t) => ({ key: t, label: TOPIC_LABEL[t]!, color: topicColor(t), stories: rest.filter((s) => s.topic === t) }));
   const all = [...top, ...rest];
-  const total = scrub ? rankAll(scrub.stories, state).length : 0;
+  const total = scrub ? rankAll(scrub.stories, ranked).length : 0;
   const allHref = date ? `#/d/${date}/all` : '#/all';
   const releases = all.filter((s) => s.category === 'model').length;
   const since = scrub ? new Date(scrub.windowStart).toLocaleDateString(undefined, { weekday: 'long' }).toLowerCase() : '';

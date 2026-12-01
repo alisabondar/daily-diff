@@ -1,12 +1,29 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { QuizQuestion as Question } from '../../shared/enums.js';
 import type { Streak } from '../../streak.js';
 import type { ReadBody } from '../data/store';
 
 export const streakText = (s: Streak) => `🔥 ${s.current}-day streak`;
 
+/**
+ * The scrub's LLM puts the right answer second most of the time, so choices are shuffled. The order is fixed per question
+ * (seeded by its text), so it is the same on every visit and device.
+ */
+function shuffled(q: Question): Question {
+  let h = 2166136261;
+  for (const ch of q.q) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const idx = q.choices.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    const j = h % (i + 1);
+    [idx[i], idx[j]] = [idx[j]!, idx[i]!];
+  }
+  return { ...q, choices: idx.map((i) => q.choices[i]!), answerIndex: idx.indexOf(q.answerIndex) };
+}
+
 /** "Close the diff": the day's quiz, one question at a time, ending in a score line (step 26). */
-export function FinishLine({ quiz, concept, record, streak }: { quiz: Question[]; concept: string; record: ((b: ReadBody) => void) | null; streak: Streak | null }) {
+export function FinishLine({ quiz: raw, concept, record, streak }: { quiz: Question[]; concept: string; record: ((b: ReadBody) => void) | null; streak: Streak | null }) {
+  const quiz = useMemo(() => raw.map(shuffled), [raw]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
