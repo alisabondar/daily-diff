@@ -38,3 +38,8 @@
 - `scrub.yml` is scheduled for 09:17 and 10:17 UTC, and `scrub --scheduled` publishes only between 05:00 and 06:59 America/New_York.
 - On 11-24, 11-25 and 11-26 GitHub started those runs between 18:59 and 20:41 UTC, about 10 hours late. Every run logged "Not 05:00–06:59 in America/New_York; skipping." So nothing has published since the manual run on 11-24.
 - Proposed fix: a scheduled run publishes any time from 05:00 ET until the end of the ET day, as long as today isn't published yet. `alreadyPublished` already makes a second run skip. Approved and done 2026-12-01: `isScrubHour` is now true from 05:00 to 23:59 ET, with updated tests, build plan, README and workflow comment.
+
+## Hosting on Vercel (user-requested, 2026-12-01)
+
+- The site is built for Vercel (`vercel.json`), with Pages kept as the free option for forks. Both builds run `scripts/check-bundle.sh`, so the "no secret in the bundle" invariant holds on either host.
+- `import-local` damaged hosted data. The local app's Nov 27 digest had 464 unscored stories. Importing it published them as the newest day, and because `scrub_stories` is keyed by story key alone, about 69 stories moved out of Nov 24 into it. Cleaning this up needs a delete in the hosted database. Open: `import-local` should skip digests whose stories are unscored.
