@@ -17,7 +17,7 @@ export function AllStories({ date }: { date?: string }) {
     <div>
       <a href={date ? `#/d/${date}` : '#/'} className="text-sm text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100">← Back to the front page</a>
       {!scrub && !error && !missing && latest !== null && <Loading />}
-      {error && <p className="text-neutral-500">Couldn’t load the digest: {error}</p>}
+      {error && <p title={error} className="py-10 text-center text-neutral-500">Couldn’t reach the digest. Check your connection and reload.</p>}
       {latest === null && !date && <p className="text-neutral-500">No digest has been published yet.</p>}
       {missing && <p className="text-neutral-500">No digest for {shown}.</p>}
       {scrub && (

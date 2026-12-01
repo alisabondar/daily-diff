@@ -26,8 +26,8 @@ export function FinishLine({ quiz, concept, record, streak }: { quiz: Question[]
 
   return (
     <section id="sec-finish" className="mt-10 rounded-xl border border-neutral-400 px-5 py-4 dark:border-neutral-600">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold">Close the diff</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 className="whitespace-nowrap font-semibold">Close the diff</h2>
         <span className="text-xs text-neutral-500">{done ? `${quiz.length}/${quiz.length}` : `${i + 1}/${quiz.length}`} · {concept}</span>
       </div>
       <div className="mt-2 flex gap-1" aria-hidden>
@@ -47,7 +47,7 @@ export function FinishLine({ quiz, concept, record, streak }: { quiz: Question[]
                 key={k}
                 onClick={() => pick(k)}
                 disabled={picked !== null}
-                className={`rounded border px-3 py-1 text-left transition-colors ${picked === null ? 'border-neutral-300 hover:border-neutral-500 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800' : k === q!.answerIndex ? 'border-green-600 bg-green-50 dark:bg-green-950/40' : k === picked ? 'border-red-600 bg-red-50 dark:bg-red-950/40' : 'border-neutral-300 opacity-60 dark:border-neutral-700'}`}
+                className={`rounded border px-3 py-2 text-left leading-snug transition-colors sm:py-1.5 ${picked === null ? 'border-neutral-300 hover:border-neutral-500 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800' : k === q!.answerIndex ? 'border-green-600 bg-green-50 dark:bg-green-950/40' : k === picked ? 'border-red-600 bg-red-50 dark:bg-red-950/40' : 'border-neutral-300 opacity-60 dark:border-neutral-700'}`}
               >
                 {c}
               </button>
@@ -55,7 +55,7 @@ export function FinishLine({ quiz, concept, record, streak }: { quiz: Question[]
           </div>
           {picked !== null && (
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span>{picked === q!.answerIndex ? '✓ Correct' : `Not quite. The answer is: ${q!.choices[q!.answerIndex]}`}</span>
+              <span className={picked === q!.answerIndex ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>{picked === q!.answerIndex ? '✓ Correct' : `Not quite. The answer is: ${q!.choices[q!.answerIndex]}`}</span>
               <button onClick={next} className="rounded bg-neutral-900 px-3 py-1 text-white dark:bg-neutral-100 dark:text-neutral-900">{i + 1 < quiz.length ? 'Next' : 'Finish'}</button>
             </div>
           )}

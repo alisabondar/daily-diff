@@ -43,8 +43,8 @@ export function Sources() {
                 <li key={r.key}>
                   <label className="flex items-baseline gap-2 py-1">
                     <input type="checkbox" disabled={!on} checked={!disabled.has(r.key)} onChange={(e) => toggleSource(r.key, e.target.checked)} />
-                    <span>{r.title}</span>
-                    <a href={r.url} target="_blank" rel="noreferrer" className="truncate text-xs text-neutral-500 hover:underline">{r.url.replace(/^https:\/\/(www\.)?/, '')}</a>
+                    <span className="shrink-0">{r.title}</span>
+                    <a href={r.url} target="_blank" rel="noreferrer" className="min-w-0 truncate text-xs text-neutral-500 hover:underline">{r.url.replace(/^https:\/\/(www\.)?/, '')}</a>
                   </label>
                 </li>
               ))}

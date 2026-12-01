@@ -140,7 +140,7 @@ export function Today({ date }: { date?: string }) {
   return (
     <div>
       {!scrub && !error && !missing && latest !== null && <Loading />}
-      {error && <p className="text-neutral-500">Couldn’t load the digest: {error}</p>}
+      {error && <p title={error} className="py-10 text-center text-neutral-500">Couldn’t reach the digest. Check your connection and reload.</p>}
       {latest === null && !date && <p className="text-neutral-500">No digest has been published yet. The first one goes out at about 5:30am ET.</p>}
       {missing && shown && <p className="py-10 text-center text-neutral-500">No digest for {new Date(`${shown}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. <a href="#/archive" className="underline underline-offset-2">See the archive</a></p>}
       {scrub && (

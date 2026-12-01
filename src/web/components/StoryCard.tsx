@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { PublishedStory } from '../../shared/published.js';
 import { useStore } from '../data/store';
 import { TOPIC_LABEL, topicColor } from '../topics';
@@ -77,17 +77,17 @@ export function ModelDetails({ story }: { story: StoryT }) {
         </div>
       )}
       {rows.length > 0 && (
-        <table className="mt-3 text-sm">
-          {bars.length === 0 && <caption className="pb-0.5 text-left text-xs text-neutral-500">Vendor-reported</caption>}
-          <tbody>
+        <div className="mt-3 max-w-md text-sm">
+          {bars.length === 0 && <div className="pb-0.5 text-xs text-neutral-500">Vendor-reported</div>}
+          <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-0.5">
             {rows.map((s, i) => (
-              <tr key={i}>
-                <td className="py-0.5 pr-6 text-neutral-500">{s.label}</td>
-                <td className="py-0.5 tabular-nums"><a href={s.sourceUrl} {...ext} className="hover:underline">{s.value}</a></td>
-              </tr>
+              <Fragment key={i}>
+                <dt className="text-neutral-500">{s.label}</dt>
+                <dd className="text-right tabular-nums"><a href={s.sourceUrl} {...ext} className="hover:underline">{s.value}</a></dd>
+              </Fragment>
             ))}
-          </tbody>
-        </table>
+          </dl>
+        </div>
       )}
       {story.pros?.length || story.cons?.length ? (
         <div className="mt-3 grid gap-4 text-sm text-neutral-600 sm:grid-cols-2 dark:text-neutral-300">

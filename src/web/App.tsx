@@ -59,7 +59,7 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
-      <nav aria-disabled={gated || undefined} className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-3.5 gap-y-2 px-4 pt-6 text-xs uppercase tracking-[0.08em] sm:px-6 sm:text-xs sm:gap-x-6 sm:tracking-[0.18em]">
+      <nav aria-disabled={gated || undefined} className="mx-auto flex max-w-3xl flex-wrap justify-center gap-x-3 gap-y-2 px-4 pt-6 text-[0.75rem] uppercase tracking-[0.05em] sm:px-6 sm:text-xs sm:gap-x-6 sm:tracking-[0.18em]">
         {NAV.map(([href, label]) => gated ? (
           <span key={href} className="text-neutral-400 dark:text-neutral-600">{label}</span>
         ) : (
