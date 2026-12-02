@@ -1,6 +1,6 @@
 # Daily Diff
 
-A calm daily AI & tech briefing. Every morning at about 5:20am ET, one shared scrub reads every source in the catalog, groups and ranks the stories with an LLM, and publishes them. Each reader gets a filtered view, ranked by their own topics, keywords and packs, on desktop or phone.
+A calm daily AI & tech briefing. Every morning at about 3:30am ET, one shared scrub reads every source in the catalog, groups and ranks the stories with an LLM, and publishes them. Each reader gets a filtered view, ranked by their own topics, keywords and packs, on desktop or phone.
 
 https://github.com/user-attachments/assets/d92db50f-ec4b-41bc-b768-570ce63376e5
 
@@ -17,7 +17,7 @@ Want your own sources, your own LLM, or ranking by a free-text profile? Fork the
 
 ## How it works
 
-- **Scrub** (`.github/workflows/scrub.yml`): GitHub Actions runs `daily-diff scrub --scheduled` every hour at :17 from 09:17 to 23:17 UTC. The first run that starts after 05:00 New York time scrubs; later runs that day skip in about a minute. GitHub often starts scheduled runs early, late or not at all, so a Supabase cron job (`pg_cron`) also starts the workflow at 10:30 and 13:30 UTC as a backup. The digest can still arrive later than 5am. The pipeline (fetch → group → score → enrich → summarize → compose) runs on a fresh database. Then it publishes an explicit list of fields to Supabase: titles, links, summaries, stats, tags, scores and the Learn section. Article text, comments and usage data never leave the job.
+- **Scrub** (`.github/workflows/scrub.yml`): GitHub Actions runs `daily-diff scrub --scheduled` every hour at :17 from 07:17 to 23:17 UTC. The first run that starts after 03:00 New York time scrubs; later runs that day skip in about a minute. GitHub often starts scheduled runs early, late or not at all, so a Supabase cron job (`pg_cron`) also starts the workflow at 3:30, 4:30 and 5:30am ET as a backup, so the digest is normally out by about 3:35am ET. The pipeline (fetch → group → score → enrich → summarize → compose) runs on a fresh database. Then it publishes an explicit list of fields to Supabase: titles, links, summaries, stats, tags, scores and the Learn section. Article text, comments and usage data never leave the job.
 - **Site:** a static React app hosted on Vercel (`vercel.json`), which redeploys on every push to `main`. The GitHub Pages workflow (`.github/workflows/pages.yml`) still works as a free alternative for forks. Each viewer's copy filters and ranks the day's scrub in the browser and caches published days locally.
 - **Sync:** optional GitHub sign-in. Settings, favorites, feedback and reading days are stored per user under Postgres row-level security.
 

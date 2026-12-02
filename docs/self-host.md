@@ -89,11 +89,11 @@ Sign-in is optional for viewers; it syncs settings and favorites across devices.
 
 ## 6. First scrub
 
-Actions → **scrub** → Run workflow. It takes a few minutes. After that it runs on its own at about 05:20 America/New_York every day. GitHub disables scheduled workflows after 60 days with no repository activity; the scrub commits a small marker file before that happens.
+Actions → **scrub** → Run workflow. It takes a few minutes. After that it runs on its own at about 03:30 America/New_York every day. GitHub disables scheduled workflows after 60 days with no repository activity; the scrub commits a small marker file before that happens.
 
 ## 7. Backup trigger (recommended)
 
-GitHub's scheduler is best-effort and sometimes skips a whole morning. `npx supabase db push` also installs a Supabase cron job that starts the scrub at 10:30 and 13:30 UTC, and the scrub skips if the day is already published. It does nothing until you give it a token:
+GitHub's scheduler is best-effort and sometimes skips a whole morning. `npx supabase db push` also installs a Supabase cron job that starts the scrub at 07:30, 08:30, 09:30 and 10:30 UTC (3:30–5:30am ET all year), and the scrub skips if the day is already published. It does nothing until you give it a token:
 
 1. On GitHub, go to **Settings → Developer settings → Fine-grained tokens** and create a token for **only this repository** with **Actions: Read and write**. Pick the longest expiry you're comfortable with, and note the date.
 2. In the Supabase **SQL Editor**, run:

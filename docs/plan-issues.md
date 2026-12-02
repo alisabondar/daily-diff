@@ -72,3 +72,8 @@
 - `scrub.yml` gained a boolean `scheduled` input. A dispatch with it set runs `scrub --scheduled`, so it skips when today is already published. A plain manual run still always scrubs.
 - Security: the token stays in Vault and never reaches the repo or logs. Per the Supabase docs, pg_net briefly holds the decrypted header in `net.http_request_queue` until the request is sent. Only database login roles can read that table, not the site's roles.
 - `rls.sql` checks that anon and authenticated can't call the function, that it sends nothing without secrets, and that the job is scheduled. A manual local run with a fake token got GitHub's 401 "Bad credentials", so the request shape reaches the API.
+
+## Scrub moved earlier: 03:00 ET floor, triggers from 03:17/03:30 ET (user-requested, 2026-12-02)
+
+- The user wants the digest out well before readers wake up ("if we don't have the news by 8:30 that's an epic fail"). The 05:00 floor existed only to line up with the 5am cron. The window is always "since the last published scrub", so an earlier start just moves where each day's window ends.
+- `isScrubHour` is now true from 03:00 to 23:59 ET; the schedule tests were rewritten for the new requirement. GitHub cron is now `17 7-23 * * *`. The pg_cron trigger is `30 7-10 * * *` UTC, because pg_cron runs in UTC and four slots cover 03:30–05:30 ET across DST. It was edited in place: the migration had not been applied to the hosted project yet.

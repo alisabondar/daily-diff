@@ -1,7 +1,7 @@
 # The shared morning scrub (Phase 8, step 35).
-# Runs hourly at :17 from 09:17 to 23:17 UTC. GitHub starts scheduled runs early, late, or not at all, so one
+# Runs hourly at :17 from 07:17 to 23:17 UTC. GitHub starts scheduled runs early, late, or not at all, so one
 # or two cron lines are not enough (on 2026-12-02 both morning runs started before 05:00 ET and the backup never came).
-# `scrub --scheduled` publishes from 05:00 America/New_York onward and skips if today is already published, so
+# `scrub --scheduled` publishes from 03:00 America/New_York onward and skips if today is already published, so
 # exactly one scrub goes out per day; the other runs exit in about a minute.
 # :17 avoids the top-of-hour queue. Manual runs (workflow_dispatch) always scrub, unless `scheduled` is set: the
 # Supabase pg_cron trigger (supabase/migrations/20261202000001_scrub_trigger.sql) dispatches with it as a backup.
@@ -14,11 +14,11 @@ name: scrub
 
 on:
   schedule:
-    - cron: '17 9-23 * * *'
+    - cron: '17 7-23 * * *'
   workflow_dispatch:
     inputs:
       scheduled:
-        description: Behave like a cron run (skip before 05:00 ET or when today is already published). The Supabase trigger sets this.
+        description: Behave like a cron run (skip before 03:00 ET or when today is already published). The Supabase trigger sets this.
         type: boolean
         default: false
 
