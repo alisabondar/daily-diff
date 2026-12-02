@@ -91,6 +91,20 @@ Sign-in is optional for viewers; it syncs settings and favorites across devices.
 
 Actions → **scrub** → Run workflow. It takes a few minutes. After that it runs on its own at about 05:20 America/New_York every day. GitHub disables scheduled workflows after 60 days with no repository activity; the scrub commits a small marker file before that happens.
 
+## 7. Backup trigger (recommended)
+
+GitHub's scheduler is best-effort and sometimes skips a whole morning. `npx supabase db push` also installs a Supabase cron job that starts the scrub at 10:30 and 13:30 UTC, and the scrub skips if the day is already published. It does nothing until you give it a token:
+
+1. On GitHub, go to **Settings → Developer settings → Fine-grained tokens** and create a token for **only this repository** with **Actions: Read and write**. Pick the longest expiry you're comfortable with, and note the date.
+2. In the Supabase **SQL Editor**, run:
+
+   ```sql
+   select vault.create_secret('<the token>', 'scrub_dispatch_token');
+   select vault.create_secret('<you>/<repo>', 'scrub_dispatch_repo');
+   ```
+
+To see whether it fired: `select * from cron.job_run_details order by start_time desc limit 5;` and `select status_code, content from net._http_response order by id desc limit 5;`. A 401 means the token expired; replace it with `vault.update_secret`.
+
 ## Customize
 
 - **Sources:** edit `src/packs/*.json` and push. The catalog updates on the next scrub.

@@ -68,5 +68,30 @@ do $$ begin
 end $$;
 reset role;
 
+-- the scrub trigger: not callable by site roles, and a no-op without its Vault secrets
+set local role anon;
+do $$ begin
+  begin
+    perform private.dispatch_scrub();
+    raise exception 'anon could call dispatch_scrub';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role authenticated;
+do $$ begin
+  begin
+    perform private.dispatch_scrub();
+    raise exception 'authenticated could call dispatch_scrub';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+do $$ begin
+  perform private.dispatch_scrub();
+  if exists (select 1 from net.http_request_queue) then raise exception 'dispatch_scrub sent a request without secrets'; end if;
+  if not exists (select 1 from cron.job where jobname = 'scrub-dispatch' and schedule = '30 10,13 * * *') then raise exception 'scrub-dispatch job missing'; end if;
+end $$;
+
 select 'RLS OK' as result;
 rollback;

@@ -64,3 +64,11 @@
 ## CI (user-requested, 2026-12-02)
 
 - New `.github/workflows/ci.yml` runs on every push and pull request. One job runs typecheck and `npm test`. A second job starts local Supabase in Docker, without the services the tests don't use, and runs `db:rls` and `db:sync`.
+
+## Second scrub trigger from Supabase pg_cron (user-requested, 2026-12-02)
+
+- Migration `20261202000001_scrub_trigger.sql` enables `pg_cron` and `pg_net`. It adds `private.dispatch_scrub()`, which site roles can't call, and schedules it for 10:30 and 13:30 UTC.
+- The function reads a fine-grained GitHub token (this repo, Actions read/write) and `owner/repo` from Vault. It POSTs a workflow dispatch with `inputs.scheduled = 'true'`. Without the secrets it does nothing.
+- `scrub.yml` gained a boolean `scheduled` input. A dispatch with it set runs `scrub --scheduled`, so it skips when today is already published. A plain manual run still always scrubs.
+- Security: the token stays in Vault and never reaches the repo or logs. Per the Supabase docs, pg_net briefly holds the decrypted header in `net.http_request_queue` until the request is sent. Only database login roles can read that table, not the site's roles.
+- `rls.sql` checks that anon and authenticated can't call the function, that it sends nothing without secrets, and that the job is scheduled. A manual local run with a fake token got GitHub's 401 "Bad credentials", so the request shape reaches the API.
