@@ -50,3 +50,17 @@
 - Fix: RSS prefers `content:encoded`, and stored content is capped at 60,000 characters. Prompts still take their own 6,000/8,000-character slices, so LLM cost is unchanged. `readMinutes` returns 0 (unknown) under 100 words. The site shows a read time only from 2 minutes up and never on videos or podcasts, so data published before the fix stops showing "1 min".
 - `tests/api.test.ts` now expects 0 for its one-line fixture post, which was `>= 1` under the old rule.
 - `import-local` now skips a digest that has unscored stories (the cause of the Nov 27 problem).
+
+## Scheduled scrub skipped 2026-12-02: GitHub fired the cron early (fixed 2026-12-02)
+
+- Both morning runs started early, at 06:55 and 08:03 UTC (01:55 and 03:03 ET). Both logged "Before 05:00 in America/New_York; skipping." By 20:00 UTC the 15:17 backup still hadn't started, so 12-02 never published.
+- Fix: `scrub.yml` now runs hourly at :17 from 09:17 to 23:17 UTC. The first run after 05:00 ET publishes. `alreadyPublished` makes the rest exit in about a minute, which is free on a public repo.
+
+## Front-page tagline said "N stories since Friday" (fixed 2026-12-02)
+
+- The tagline took its weekday from `windowStart`. A catch-up digest keeps its whole window, so after the 11-28→12-01 catch-up it read "since Friday". Missed days are clamped to midnight in `writeMissedDay`; the catch-up itself isn't.
+- Changed to "N stories", per the user. On a normal day "since yesterday" added nothing.
+
+## CI (user-requested, 2026-12-02)
+
+- New `.github/workflows/ci.yml` runs on every push and pull request. One job runs typecheck and `npm test`. A second job starts local Supabase in Docker, without the services the tests don't use, and runs `db:rls` and `db:sync`.

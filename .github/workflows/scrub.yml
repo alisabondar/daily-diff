@@ -1,7 +1,8 @@
 # The shared morning scrub (Phase 8, step 35).
-# Runs at 09:17 and 10:17 UTC, plus a 15:17 UTC backup in case GitHub drops or badly delays the morning runs.
-# `scrub --scheduled` publishes from 05:00 America/New_York onward (GitHub often starts these hours late)
-# and skips if today is already published, so exactly one scrub goes out per day across daylight-saving changes.
+# Runs hourly at :17 from 09:17 to 23:17 UTC. GitHub starts scheduled runs early, late, or not at all, so one
+# or two cron lines are not enough (on 2026-12-02 both morning runs started before 05:00 ET and the backup never came).
+# `scrub --scheduled` publishes from 05:00 America/New_York onward and skips if today is already published, so
+# exactly one scrub goes out per day; the other runs exit in about a minute.
 # :17 avoids the top-of-hour queue. Manual runs (workflow_dispatch) always scrub.
 #
 # GitHub disables scheduled workflows in public repositories after 60 days with no repository activity, and
@@ -12,9 +13,7 @@ name: scrub
 
 on:
   schedule:
-    - cron: '17 9 * * *'
-    - cron: '17 10 * * *'
-    - cron: '17 15 * * *'
+    - cron: '17 9-23 * * *'
   workflow_dispatch:
 
 permissions:
