@@ -31,7 +31,14 @@ export function KeywordInput({ value, onChange }: { value: string[]; onChange: (
       <div className="flex flex-wrap gap-1">
         {value.map((k) => <button key={k} type="button" onClick={() => onChange(value.filter((x) => x !== k))} aria-label={`Remove keyword ${k}`} className="rounded-full bg-neutral-200 px-2 text-xs hover:bg-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700">{k} ×</button>)}
       </div>
-      <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} onBlur={add} placeholder="e.g. rust, postgres, evals (Enter to add)" className={field} />
+      <div className="relative">
+        <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} onBlur={add} placeholder="e.g. rust, postgres, evals" aria-label="Add keywords" className={`${field} pr-11`} />
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={add} disabled={!input.trim()} aria-label="Add keyword" title="Add (Enter)"
+          className="absolute inset-y-1 right-1 flex w-9 items-center justify-center rounded text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-neutral-800 dark:hover:text-neutral-100">
+          {/* Lucide "corner-down-left" */}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="9 10 4 15 9 20" /><path d="M20 4v7a4 4 0 0 1-4 4H4" /></svg>
+        </button>
+      </div>
     </div>
   );
 }

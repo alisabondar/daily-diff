@@ -56,7 +56,7 @@ export function FavoriteButton({ storyKey }: { storyKey: string }) {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setOpen(false); }}
             autoFocus
-            placeholder="Add a tag (optional), Enter to save"
+            placeholder="Add a tag (optional)"
             className="w-full rounded border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-600"
           />
           {suggestions.length > 0 && (
