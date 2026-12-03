@@ -64,6 +64,7 @@ export function publishWithKeys(db: Db, digestId: number, { allowReddit = false 
       cons: stripped ? null : s.cons,
       readMinutes: readMinutes(its.map((i) => i.content)),
       publishedAt: Math.min(...its.map((i) => i.publishedAt)),
+      repeat: null,
     });
   }
   const learn = db.select().from(learnItems).where(eq(learnItems.digestId, digestId)).orderBy(asc(learnItems.id)).all();

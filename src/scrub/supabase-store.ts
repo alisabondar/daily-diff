@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { PublishedScrub } from './publish-shape.js';
-import type { CatalogSource, LastPublished, ScrubStore } from './store.js';
+import type { CatalogSource, LastPublished, RecentStory, ScrubStore } from './store.js';
 
 const check = <T>(r: { data: T; error: { message: string } | null }, what: string): T => {
   if (r.error) throw new Error(`Supabase ${what}: ${r.error.message}`);
@@ -21,6 +21,7 @@ export function createSupabaseScrubStore(url: string, serviceKey: string): Scrub
         check(await db.from('scrub_stories').upsert(s.stories.map((x) => ({
           key: x.key, date: x.date, title: x.title, links: x.links, source_keys: x.sourceKeys, pack: x.pack, category: x.category, topic: x.topic,
           score: x.score, summary: x.summary, stats: x.stats, pros: x.pros, cons: x.cons, read_minutes: x.readMinutes, published_at: x.publishedAt,
+          repeat_of: x.repeat?.key ?? null, repeat_date: x.repeat?.date ?? null, repeat_update: x.repeat?.update ?? false,
         })), { onConflict: 'key' }), 'upsert stories');
       }
       check(await db.from('scrub_learn').delete().eq('date', s.date), 'clear learn');
@@ -30,6 +31,10 @@ export function createSupabaseScrubStore(url: string, serviceKey: string): Scrub
           related_story_key: l.relatedStoryKey, source_ref: l.sourceRef,
         }))), 'insert learn');
       }
+    },
+    async recentStories(fromDate: string, beforeDate: string): Promise<RecentStory[]> {
+      const rows = check(await db.from('scrub_stories').select('key, date, title, links').gte('date', fromDate).lt('date', beforeDate), 'read recent stories') as { key: string; date: string; title: string; links: { url: string }[] }[];
+      return rows.map((r) => ({ key: r.key, date: r.date, title: r.title, urls: r.links.map((l) => l.url) }));
     },
     async upsertCatalog(rows: CatalogSource[]): Promise<void> {
       check(await db.from('catalog_sources').upsert(rows, { onConflict: 'key' }), 'upsert catalog');

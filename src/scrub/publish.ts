@@ -12,6 +12,7 @@ import { ensureToday } from '../pipeline/run.js';
 import { isRedditFeed } from '../sources/rss.js';
 import { localDate } from '../time.js';
 import { sourceKey, toPublished } from './publish-shape.js';
+import { markRepeats, REPEAT_LOOKBACK_DAYS } from './repeats.js';
 import type { ScrubStore } from './store.js';
 
 export interface RunScrubOpts {
@@ -62,7 +63,14 @@ async function scrub({ store, config, llmFactory, now, fetchFn, profile = '', in
       .filter((s) => includeReddit || s.kind !== 'rss' || !isRedditFeed(s.feedUrl))
       .map((s) => ({ key: sourceKey(s.feedUrl), pack: p.id, title: s.title, url: s.url, type: s.type, kind: s.kind })));
     await store.upsertCatalog(catalog);
-    for (const d of built) await store.upsertScrub(toPublished(db, d.id, { allowReddit: includeReddit }));
+    // Days go out oldest first, so each day's repeat check sees the days published just before it.
+    const llm = llmFactory(config);
+    for (const d of built) {
+      const from = new Date(`${d.date}T12:00:00Z`);
+      from.setUTCDate(from.getUTCDate() - REPEAT_LOOKBACK_DAYS);
+      const recent = await store.recentStories(from.toISOString().slice(0, 10), d.date);
+      await store.upsertScrub(await markRepeats(toPublished(db, d.id, { allowReddit: includeReddit }), recent, llm));
+    }
     return built.map((d) => d.date);
   } finally {
     db.$client.close();

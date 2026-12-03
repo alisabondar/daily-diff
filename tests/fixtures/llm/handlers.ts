@@ -23,6 +23,7 @@ const topicFor = (title: string): string => {
 const SECTION: Record<string, string> = { model: 'models', tool: 'tools', headline: 'headlines', video: 'watch' };
 
 export const handlers: FakeHandlers = {
+  repeats: () => ({ repeats: [] }),
   group: (prompt) => ({ stories: lines(prompt).map(([id, , title]) => ({ title: title!.slice(0, 80), itemIds: [Number(id)] })) }),
   score: (prompt) => ({
     scores: lines(prompt).map(([id, title, types]) => ({ storyId: Number(id), score: 8, category: categoryFor(title!, types!), topic: topicFor(title!) })),

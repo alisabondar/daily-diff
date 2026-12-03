@@ -28,7 +28,21 @@ export function rankAll(stories: PublishedStory[], s: ViewSettings): RankedStory
   return stories
     .filter((x) => x.pack !== null && s.packs.includes(x.pack) && x.sourceKeys.some((k) => !disabled.has(k)))
     .map((x): RankedStory => ({ ...x, rank: rankOf(x, s) }))
-    .sort((a, b) => b.rank - a.rank || b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    .sort(byRank);
+}
+
+const byRank = (a: RankedStory, b: RankedStory) => b.rank - a.rank || b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
+
+/**
+ * The front page for one viewer: the top 3 are the highest-ranked highlights across all sections, and the rest follow.
+ * A repeat of a story from a day the viewer read (`readDays`) is hidden, or, when it adds real news, kept out of the top 3.
+ */
+export function frontPage(stories: PublishedStory[], s: ViewSettings, readDays: ReadonlySet<string>): { top: RankedStory[]; rest: RankedStory[] } {
+  const seen = (x: PublishedStory) => x.repeat !== null && readDays.has(x.repeat.date);
+  const view = rankView(stories.filter((x) => !(seen(x) && !x.repeat!.update)), s);
+  const highlights = view.highlights.flatMap((g) => g.stories).sort(byRank);
+  const top = highlights.filter((x) => !seen(x)).slice(0, 3);
+  return { top, rest: [...highlights.filter((x) => !top.includes(x)), ...view.more.flatMap((g) => g.stories)] };
 }
 
 /** One viewer's filtered and ranked view of a day's scrub (Phase 8, step 37). */

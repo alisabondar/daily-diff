@@ -77,3 +77,18 @@
 
 - The user wants the digest out well before readers wake up ("if we don't have the news by 8:30 that's an epic fail"). The 05:00 floor existed only to line up with the 5am cron. The window is always "since the last published scrub", so an earlier start just moves where each day's window ends.
 - `isScrubHour` is now true from 03:00 to 23:59 ET; the schedule tests were rewritten for the new requirement. GitHub cron is now `17 7-23 * * *`. The pg_cron trigger is `30 7-10 * * *` UTC, because pg_cron runs in UTC and four slots cover 03:30–05:30 ET across DST. The first migration had in fact already been pushed to the hosted project, so the new times are in a follow-up migration, `20261203000001_scrub_trigger_earlier.sql`, and the first one is back to what was applied.
+
+## Repeats across days, and media in the top 3 (user-requested, 2026-12-03)
+
+- **Problem:** each scrub starts from an empty database, so stories still in feeds (48-hour grace) or re-covered by other outlets came back as new. Dec 3's top stories repeated Ergo (Dec 1), Gemini 4 Live (Dec 2) and the ML-KEM story (Dec 2). A repeat with the same canonical link also had the same key, so publishing it moved the earlier day's row (the Nov 24 problem).
+- **Scrub:** `markRepeats` (`src/scrub/repeats.ts`) runs before each day is published.
+  - It reads the last 3 days of published stories (`ScrubStore.recentStories`) and matches shared canonical links first.
+  - One fast-tier call (task `repeats`) links same-event coverage to the earlier story and says whether it's a material update.
+  - A model failure is logged and the day publishes with the link matches only.
+  - A story whose key was already published gets a new key, sha256 of `key:date`, and learn items follow it.
+- **Published field:** `repeat: { key, date, update } | null`, stored by migration `20261203000002_story_repeats.sql` as `repeat_of`, `repeat_date` and `repeat_update`. It carries no content. `tests/publish-shape.test.ts` STORY_FIELDS now includes it.
+- **Site:** `frontPage` (`src/web/data/rank.ts`) applies three rules:
+  - The top 3 are the highest-ranked highlights across all sections. Before, they came in section order, so models, tools and headlines always came before video.
+  - For a reader who read the earlier day, a repeat is hidden, and an update stays on the page, labelled "Update", but out of the top 3.
+  - A day counts as read when it appears in `reads`: the reader finished the page or answered the quiz. Opening a day alone doesn't count yet.
+- **Podcasts can be highlights** (the watch section), like videos. The "More holds non-highlight categories" test dropped its podcast case, and a new test covers this.

@@ -3,7 +3,7 @@ import { learnItems, stories, storyItems } from '../src/db/schema.js';
 import { sourceKey, storyKey, toPublished } from '../src/scrub/publish-shape.js';
 import { seedDigest, seedItem, seedSource, testDb } from './helpers.js';
 
-const STORY_FIELDS = ['key', 'date', 'title', 'links', 'sourceKeys', 'pack', 'category', 'topic', 'score', 'summary', 'stats', 'pros', 'cons', 'readMinutes', 'publishedAt'].sort();
+const STORY_FIELDS = ['key', 'date', 'title', 'links', 'sourceKeys', 'pack', 'category', 'topic', 'score', 'summary', 'stats', 'pros', 'cons', 'readMinutes', 'publishedAt', 'repeat'].sort();
 const LINK_FIELDS = ['url', 'sourceKey', 'sourceTitle', 'discussionUrl', 'mediaUrl'].sort();
 
 test('storyKey is 16 hex chars and stable across tracking params and www.', () => {

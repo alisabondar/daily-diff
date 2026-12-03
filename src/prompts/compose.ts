@@ -23,7 +23,7 @@ export function composeSystem(profile: string, cap: number): string {
 ${who}
 
 highlights: choose the most important and relevant stories, at most ${cap} in total.
-- Each highlight's section must match the story's category: model → models, tool → tools, headline → headlines, video → watch. Other categories cannot be highlights.
+- Each highlight's section must match the story's category: model → models, tool → tools, headline → headlines, video → watch, podcast → watch. Other categories cannot be highlights.
 - Put at most 2 stories in watch.
 - Within a section, order by importance (most important first).
 

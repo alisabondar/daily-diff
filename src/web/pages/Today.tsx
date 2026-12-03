@@ -4,7 +4,7 @@ import { FavoriteButton } from '../components/FavoriteButton';
 import { Actions, ModelDetails, PlayBadge, readLabel, type StoryT } from '../components/StoryCard';
 import { Loading } from '../components/Loading';
 import { LearnSection, learnOf } from '../components/LearnSection';
-import { rankAll, rankView } from '../data/rank';
+import { frontPage, rankAll } from '../data/rank';
 import { useDay } from '../data/use-day';
 import { useStore } from '../data/store';
 import { TOPIC_LABEL, TOPIC_ORDER, topicColor } from '../topics';
@@ -50,7 +50,7 @@ export function MoreItem({ story }: { story: StoryT }) {
       <PlayBadge story={story} />
       {link ? <a href={link.url} target="_blank" rel="noreferrer" className="font-semibold leading-snug hover:underline">{story.title}</a> : <span className="font-semibold">{story.title}</span>}
       <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-neutral-500">
-        <span>{[link?.sourceTitle, readLabel(story)].filter(Boolean).join(' · ')}</span>
+        <span>{[story.repeat?.update ? 'Update' : null, link?.sourceTitle, readLabel(story)].filter(Boolean).join(' · ')}</span>
         <FavoriteButton storyKey={story.key} />
       </div>
     </li>
@@ -113,10 +113,9 @@ export function Today({ date }: { date?: string }) {
   const frozen = useRef<{ day: string | null; feedback: typeof state.feedback }>({ day: null, feedback: state.feedback });
   if (frozen.current.day !== shown) frozen.current = { day: shown, feedback: state.feedback };
   const ranked = { ...state, feedback: frozen.current.feedback };
-  const view = scrub ? rankView(scrub.stories, ranked) : null;
-  const highlights = view ? view.highlights.flatMap((g) => g.stories) : [];
-  const top = highlights.slice(0, 3);
-  const rest = view ? [...highlights.slice(3), ...view.more.flatMap((g) => g.stories)] : [];
+  // A day counts as read once it was finished or its quiz answered; repeats of stories from those days are hidden or kept out of the top 3.
+  const readDays = new Set(state.reads.map((r) => r.date));
+  const { top, rest } = scrub ? frontPage(scrub.stories, ranked, readDays) : { top: [], rest: [] };
   const groups: Group[] = TOPIC_ORDER.map((t) => ({ key: t, label: TOPIC_LABEL[t]!, color: topicColor(t), stories: rest.filter((s) => s.topic === t) }));
   const all = [...top, ...rest];
   const total = scrub ? rankAll(scrub.stories, ranked).length : 0;

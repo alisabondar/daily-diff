@@ -14,13 +14,14 @@ export function createBrowserClient(): SupabaseClient {
 type StoryRow = {
   key: string; date: string; title: string; links: PublishedStory['links']; source_keys: string[]; pack: string | null; category: PublishedStory['category'];
   topic: PublishedStory['topic']; score: number; summary: string | null; stats: PublishedStory['stats']; pros: string[] | null; cons: string[] | null;
-  read_minutes: number; published_at: number;
+  read_minutes: number; published_at: number; repeat_of: string | null; repeat_date: string | null; repeat_update: boolean;
 };
-const STORY_COLS = 'key, date, title, links, source_keys, pack, category, topic, score, summary, stats, pros, cons, read_minutes, published_at';
+const STORY_COLS = 'key, date, title, links, source_keys, pack, category, topic, score, summary, stats, pros, cons, read_minutes, published_at, repeat_of, repeat_date, repeat_update';
 
 const toStory = (r: StoryRow): PublishedStory => ({
   key: r.key, date: r.date, title: r.title, links: r.links, sourceKeys: r.source_keys, pack: r.pack, category: r.category, topic: r.topic, score: r.score,
   summary: r.summary, stats: r.stats, pros: r.pros, cons: r.cons, readMinutes: r.read_minutes, publishedAt: Number(r.published_at),
+  repeat: r.repeat_of && r.repeat_date ? { key: r.repeat_of, date: r.repeat_date, update: r.repeat_update } : null,
 });
 
 const ok = <T>(r: { data: T | null; error: { message: string } | null }): T => {

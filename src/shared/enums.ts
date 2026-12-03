@@ -27,7 +27,7 @@ export interface QuizQuestion { q: string; choices: string[]; answerIndex: numbe
 
 // §B.4 category → section mapping
 export const HIGHLIGHT_SECTION_FOR: Partial<Record<Category, HighlightSection>> = {
-  model: 'models', tool: 'tools', headline: 'headlines', video: 'watch',
+  model: 'models', tool: 'tools', headline: 'headlines', video: 'watch', podcast: 'watch',
 };
 export function moreSectionFor(category: Category | null): MoreSection {
   if (category === 'long-read') return 'long-reads';

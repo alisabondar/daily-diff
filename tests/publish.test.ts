@@ -36,6 +36,10 @@ class MemoryStore implements ScrubStore {
     this.scrubs.set(s.date, { ...s, stories: [...byKey.values()] });
   }
   async upsertCatalog(rows: CatalogSource[]) { this.catalog = rows; }
+  async recentStories(from: string, before: string) {
+    return [...this.scrubs.values()].filter((s) => s.date >= from && s.date < before)
+      .flatMap((s) => s.stories.map((x) => ({ key: x.key, date: x.date, title: x.title, urls: x.links.map((l) => l.url) })));
+  }
 }
 
 const PACKS: Pack[] = [
@@ -105,4 +109,20 @@ test('the service key never appears in a thrown message', async () => {
   expect(err).toBeInstanceOf(Error);
   expect((err as Error).message).not.toContain(SERVICE_KEY);
   expect((err as Error).message).toContain('[redacted]');
+});
+
+test('the next day, stories already published are marked as repeats under new keys; the earlier day keeps its rows', async () => {
+  const store = new MemoryStore();
+  await runScrub(opts(store));
+  const day1 = store.scrubs.get('2026-10-28')!.stories;
+  store.last = { date: '2026-10-28', windowEnd: T0 };
+  __resetLockForTests();
+  await runScrub(opts(store, { now: () => new Date(T0 + DAY) }));
+  const day2 = store.scrubs.get('2026-10-29')!.stories;
+  expect(day2.length).toBeGreaterThan(0);
+  for (const x of day2) {
+    expect(x.repeat).toMatchObject({ date: '2026-10-28', update: false });
+    expect(day1.map((d) => d.key)).not.toContain(x.key);
+  }
+  expect(store.scrubs.get('2026-10-28')!.stories).toEqual(day1);
 });
