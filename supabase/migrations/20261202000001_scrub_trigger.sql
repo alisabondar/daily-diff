@@ -1,7 +1,7 @@
 -- A second, independent trigger for the morning scrub. GitHub's own cron is best-effort: it has started the
--- scheduled runs hours late, early, or not at all. pg_cron (UTC only) calls GitHub's workflow-dispatch API at
--- 07:30, 08:30, 09:30 and 10:30 UTC, which covers 03:30, 04:30 and 05:30 ET in both winter and summer, with
--- `scheduled: true`: a run before 03:00 ET or after today is published skips, exactly like a cron run.
+-- scheduled runs hours late, early, or not at all. pg_cron calls GitHub's workflow-dispatch API at 10:30 and
+-- 13:30 UTC (05:30 and 08:30 ET in winter, 06:30 and 09:30 in summer) with `scheduled: true`, so the run skips
+-- when today is already published, exactly like a cron run.
 --
 -- It needs two Vault secrets, set once by the project owner (never in this file):
 --   select vault.create_secret('<fine-grained token: this repo only, Actions: read and write>', 'scrub_dispatch_token');
@@ -43,4 +43,4 @@ $$;
 
 revoke all on function private.dispatch_scrub() from public, anon, authenticated;
 
-select cron.schedule('scrub-dispatch', '30 7-10 * * *', 'select private.dispatch_scrub()');
+select cron.schedule('scrub-dispatch', '30 10,13 * * *', 'select private.dispatch_scrub()');
