@@ -145,3 +145,10 @@ test('front page: an update to a story the viewer read stays on the page but out
   expect(top.map((x) => x.key)).toEqual([a.key, b.key, c.key]);
   expect(rest.map((x) => x.key)).toEqual([upd.key]);
 });
+
+test('front page: stories cached before repeats existed (no repeat field) still render', () => {
+  const old = story({ category: 'model', score: 9 }) as Partial<PublishedStory>;
+  delete old.repeat;
+  const { top } = frontPage([old as PublishedStory], settings(), new Set(['2026-12-02']));
+  expect(top.map((x) => x.key)).toEqual([old.key]);
+});

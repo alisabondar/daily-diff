@@ -38,8 +38,9 @@ const byRank = (a: RankedStory, b: RankedStory) => b.rank - a.rank || b.score - 
  * A repeat of a story from a day the viewer read (`readDays`) is hidden, or, when it adds real news, kept out of the top 3.
  */
 export function frontPage(stories: PublishedStory[], s: ViewSettings, readDays: ReadonlySet<string>): { top: RankedStory[]; rest: RankedStory[] } {
-  const seen = (x: PublishedStory) => x.repeat !== null && readDays.has(x.repeat.date);
-  const view = rankView(stories.filter((x) => !(seen(x) && !x.repeat!.update)), s);
+  // `repeat` is missing (not null) on days cached in the browser before 2026-12-03.
+  const seen = (x: PublishedStory) => !!x.repeat && readDays.has(x.repeat.date);
+  const view = rankView(stories.filter((x) => !(seen(x) && !x.repeat?.update)), s);
   const highlights = view.highlights.flatMap((g) => g.stories).sort(byRank);
   const top = highlights.filter((x) => !seen(x)).slice(0, 3);
   return { top, rest: [...highlights.filter((x) => !top.includes(x)), ...view.more.flatMap((g) => g.stories)] };
