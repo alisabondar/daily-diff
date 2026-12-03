@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { PublishedStory } from '../../shared/published.js';
-import { StoryCard } from '../components/StoryCard';
+import { mediaOf, StoryCard } from '../components/StoryCard';
+import { archiveRows } from '../data/archive';
 import { useStore } from '../data/store';
+import { topicColor } from '../topics';
 
 const longDay = (d: string) => {
   const date = new Date(`${d}T12:00:00`);
@@ -9,14 +11,22 @@ const longDay = (d: string) => {
 };
 
 export function Archive() {
-  const { reader } = useStore();
+  const { reader, state } = useStore();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<PublishedStory[] | null>(null);
   const [days, setDays] = useState<string[] | null>(null);
+  const [tops, setTops] = useState<PublishedStory[]>([]);
+  const [saved, setSaved] = useState<PublishedStory[]>([]);
+  const savedKeys = state.favorites.map((f) => f.key).join(',');
 
   useEffect(() => {
     reader?.dates().then(setDays, () => setDays([]));
+    reader?.tops().then(setTops, () => setTops([]));
   }, [reader]);
+  useEffect(() => {
+    reader?.storiesByKeys(savedKeys ? savedKeys.split(',') : []).then(setSaved, () => setSaved([]));
+  }, [reader, savedKeys]);
+  const rows = days ? archiveRows(days, tops, saved, new Set(state.reads.map((r) => r.date))) : null;
 
   useEffect(() => {
     if (!q.trim() || !reader) return setHits(null);
@@ -54,14 +64,35 @@ export function Archive() {
       ) : (
         <>
           <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-            {days?.map((d, i) => (
-              <li key={d}>
-                <a href={`#/d/${d}`} className="group flex items-baseline justify-between gap-4 py-3">
-                  <span className="group-hover:underline">{longDay(d)}</span>
-                  {i === 0 && <span className="text-xs text-neutral-500">Latest</span>}
-                </a>
-              </li>
-            ))}
+            {rows?.map(({ date, top, topSaved, saved: mine, opened }, i) => {
+              const media = top ? mediaOf(top) : null;
+              return (
+                <li key={date}>
+                  <a href={`#/d/${date}`} className="group block py-3.5">
+                    <span className="flex items-baseline justify-between gap-4">
+                      <span className="font-semibold group-hover:underline">{longDay(date)}</span>
+                      <span className="shrink-0 text-xs text-neutral-500">{i === 0 ? 'Latest' : opened ? <span title="You opened this day">✓ read</span> : null}</span>
+                    </span>
+                    {top && (
+                      <span className="mt-1 flex items-baseline gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                        <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 -translate-y-px rounded-full" style={{ background: topicColor(top.topic) }} />
+                        <span className="min-w-0">
+                          {media && <span className="mr-1.5 text-xs font-semibold text-neutral-500">▶ {media.kind}</span>}
+                          {top.title}
+                          {topSaved && <span className="ml-1.5 text-neutral-500" title="Saved">★</span>}
+                        </span>
+                      </span>
+                    )}
+                    {mine.map((s) => (
+                      <span key={s.key} className="mt-1 flex items-baseline gap-2 text-sm text-neutral-500">
+                        <span aria-hidden="true" className="w-2 shrink-0 text-center text-xs text-neutral-500">★</span>
+                        <span className="min-w-0 truncate">{s.title}</span>
+                      </span>
+                    ))}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
           {days?.length === 0 && <p className="py-10 text-center text-neutral-500">No digests yet. The first appears after the morning scrub.</p>}
         </>

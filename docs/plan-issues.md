@@ -97,3 +97,8 @@
 
 - Only stories with full article text got a read time, so some stories had one and most didn't. The user chose to remove them everywhere: per-story times and the header total. `readMinutes` is still published, but the site doesn't show it.
 - "Simon Willison +6" wasn't readable as a source count. It's now "Simon Willison and 6 more sources" (`sourceLabel` in `StoryCard.tsx`).
+
+## Archive shows each day's top story, your saved stories and a read mark (user-requested, 2026-12-03)
+
+- New view `scrub_top` (migration `20261203000003`, `security_invoker`, select for anon/authenticated): one top story per day, preferring stories that aren't plain repeats. `db:rls` checks that anon can read it and can't write it.
+- `archiveRows` (`src/web/data/archive.ts`, tested) builds each row: the top story with a topic-color dot and a ▶ label for media, a ★ if you saved it, your other saved stories from that day, and "✓ read" if you opened the day.

@@ -34,6 +34,8 @@ export interface Reader extends DayReader {
   search(q: string): Promise<PublishedStory[]>;
   catalog(): Promise<CatalogRow[]>;
   storiesByKeys(keys: string[]): Promise<PublishedStory[]>;
+  /** Each day's top story (the scrub_top view). */
+  tops(): Promise<PublishedStory[]>;
 }
 
 export function createReader(db: SupabaseClient): Reader {
@@ -60,6 +62,9 @@ export function createReader(db: SupabaseClient): Reader {
     },
     async catalog() {
       return ok(await db.from('catalog_sources').select('key, pack, title, url, type, kind').order('pack').order('title')) as CatalogRow[];
+    },
+    async tops() {
+      return (ok(await db.from('scrub_top').select(STORY_COLS).order('date', { ascending: false })) as StoryRow[]).map(toStory);
     },
     async storiesByKeys(keys: string[]) {
       if (keys.length === 0) return [];

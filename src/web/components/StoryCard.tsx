@@ -24,7 +24,6 @@ export function mediaOf(story: StoryT): { kind: 'Video' | 'Podcast'; url: string
 }
 
 
-/** A filled "▶ Video" / "▶ Podcast" pill that opens the media, placed before a story's title. */
 /** The first source's name, plus how many other sources covered the story ("Simon Willison and 6 more sources"). */
 export function sourceLabel(story: StoryT): string {
   const [first, ...others] = story.links;
@@ -33,6 +32,7 @@ export function sourceLabel(story: StoryT): string {
   return n === 0 ? first.sourceTitle : `${first.sourceTitle} and ${n} more ${n === 1 ? 'source' : 'sources'}`;
 }
 
+/** A filled "▶ Video" / "▶ Podcast" pill that opens the media, placed before a story's title. */
 export function PlayBadge({ story }: { story: StoryT }) {
   const media = mediaOf(story);
   if (!media) return null;

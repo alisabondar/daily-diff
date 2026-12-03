@@ -68,6 +68,18 @@ do $$ begin
 end $$;
 reset role;
 
+-- the archive's top-story view is readable by anon and can't be written
+set local role anon;
+do $$ begin
+  perform 1 from public.scrub_top limit 1;
+  begin
+    insert into public.scrub_top (key, date) values ('x', '2026-01-01');
+    raise exception 'anon could write scrub_top';
+  exception when insufficient_privilege or object_not_in_prerequisite_state or feature_not_supported then null;
+  end;
+end $$;
+reset role;
+
 -- the scrub trigger: not callable by site roles, and a no-op without its Vault secrets
 set local role anon;
 do $$ begin
