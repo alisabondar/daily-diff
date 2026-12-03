@@ -92,3 +92,8 @@
   - For a reader who read the earlier day, a repeat is hidden, and an update stays on the page, labelled "Update", but out of the top 3.
   - A day counts as read once the reader opens today's page. Per the user, 2026-12-03: opening records a `reads` row with no finished time or quiz score, in `src/web/data/reads.ts`. The streak still counts only finished or quizzed days (`streakDays`).
 - **Podcasts can be highlights** (the watch section), like videos. The "More holds non-highlight categories" test dropped its podcast case, and a new test covers this.
+
+## Read times removed from the site; "+N" spelled out (user-requested, 2026-12-03)
+
+- Only stories with full article text got a read time, so some stories had one and most didn't. The user chose to remove them everywhere: per-story times and the header total. `readMinutes` is still published, but the site doesn't show it.
+- "Simon Willison +6" wasn't readable as a source count. It's now "Simon Willison and 6 more sources" (`sourceLabel` in `StoryCard.tsx`).

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FinishLine, streakText } from '../components/FinishLine';
 import { FavoriteButton } from '../components/FavoriteButton';
-import { Actions, ModelDetails, PlayBadge, readLabel, type StoryT } from '../components/StoryCard';
+import { Actions, ModelDetails, PlayBadge, sourceLabel, type StoryT } from '../components/StoryCard';
 import { Loading } from '../components/Loading';
 import { LearnSection, learnOf } from '../components/LearnSection';
 import { frontPage, rankAll } from '../data/rank';
@@ -27,8 +27,7 @@ function TopStory({ story, n }: { story: StoryT; n: number }) {
       <div className="mb-1 flex items-baseline gap-2 text-xs leading-relaxed text-neutral-500 sm:mb-0 sm:block sm:border-r sm:border-neutral-400/50 sm:pr-4 sm:text-right">
         <div className="text-2xl font-bold leading-none sm:text-3xl" style={{ color }}>{n}</div>
         {story.topic !== 'other' && <div className="font-semibold sm:mt-1" style={{ color }}>{TOPIC_LABEL[story.topic] ?? 'Other'}</div>}
-        {readLabel(story) && <div>{readLabel(story)}</div>}
-        {link && <div className="truncate sm:whitespace-normal">{link.sourceTitle}{story.links.length > 1 ? ` +${story.links.length - 1}` : ''}</div>}
+        {link && <div className="truncate sm:whitespace-normal">{sourceLabel(story)}</div>}
       </div>
       <div>
         <h2 className="text-xl font-semibold leading-snug">
@@ -50,7 +49,7 @@ export function MoreItem({ story }: { story: StoryT }) {
       <PlayBadge story={story} />
       {link ? <a href={link.url} target="_blank" rel="noreferrer" className="font-semibold leading-snug hover:underline">{story.title}</a> : <span className="font-semibold">{story.title}</span>}
       <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-neutral-500">
-        <span>{[story.repeat?.update ? 'Update' : null, link?.sourceTitle, readLabel(story)].filter(Boolean).join(' · ')}</span>
+        <span>{[story.repeat?.update ? 'Update' : null, link ? sourceLabel(story) : null].filter(Boolean).join(' · ')}</span>
         <FavoriteButton storyKey={story.key} />
       </div>
     </li>
@@ -143,8 +142,6 @@ export function Today({ date }: { date?: string }) {
     // store changes on every update; observe once per day shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isToday, scrub, shown]);
-  // Only stories whose read time is known count toward the day's total.
-  const minutes = all.reduce((a, s) => a + (readLabel(s) ? s.readMinutes : 0), 0);
   const day = shown ? new Date(`${shown}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).toLowerCase() : '';
 
   return (
@@ -158,7 +155,7 @@ export function Today({ date }: { date?: string }) {
           <header className="border-b border-neutral-400 pb-3 text-center">
             <h1 className="inline-flex items-center gap-3 text-4xl font-semibold tracking-tight"><img src="favicon.svg" alt="" className="h-[0.8em] w-[0.8em]" />The Daily Diff</h1>
             <p className="mt-1 text-sm text-neutral-500">
-              {[`a calm ${partOfDay(new Date().getHours())} read`, day, `${all.length} ${all.length === 1 ? 'story' : 'stories'}`, ...(releases ? [`${releases} model ${releases === 1 ? 'release' : 'releases'}`] : []), ...(minutes ? [`${minutes} min`] : [])].map((part, i) => (
+              {[`a calm ${partOfDay(new Date().getHours())} read`, day, `${all.length} ${all.length === 1 ? 'story' : 'stories'}`, ...(releases ? [`${releases} model ${releases === 1 ? 'release' : 'releases'}`] : [])].map((part, i) => (
                 <span key={i}>{i > 0 && ' · '}<span className="whitespace-nowrap">{part}</span></span>
               ))}
             </p>
