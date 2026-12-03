@@ -113,7 +113,7 @@ export function Today({ date }: { date?: string }) {
   const frozen = useRef<{ day: string | null; feedback: typeof state.feedback }>({ day: null, feedback: state.feedback });
   if (frozen.current.day !== shown) frozen.current = { day: shown, feedback: state.feedback };
   const ranked = { ...state, feedback: frozen.current.feedback };
-  // A day counts as read once it was finished or its quiz answered; repeats of stories from those days are hidden or kept out of the top 3.
+  // A day counts as read once it was opened; repeats of stories from those days are hidden or kept out of the top 3.
   const readDays = new Set(state.reads.map((r) => r.date));
   const { top, rest } = scrub ? frontPage(scrub.stories, ranked, readDays) : { top: [], rest: [] };
   const groups: Group[] = TOPIC_ORDER.map((t) => ({ key: t, label: TOPIC_LABEL[t]!, color: topicColor(t), stories: rest.filter((s) => s.topic === t) }));
@@ -123,6 +123,13 @@ export function Today({ date }: { date?: string }) {
   const releases = all.filter((s) => s.category === 'model').length;
   const learn = scrub ? learnOf(scrub.learn) : null;
   const streak = shown ? store.streak(shown) : null;
+
+  // Opening today's page counts as reading it, for hiding repeats tomorrow (not for the streak).
+  useEffect(() => {
+    if (isToday && scrub && shown) store.recordRead(shown, { kind: 'opened' });
+    // once per day shown
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isToday, scrub, shown]);
 
   useEffect(() => {
     const el = end.current;

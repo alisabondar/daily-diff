@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { QuizQuestion as Question } from '../../shared/enums.js';
 import type { Streak } from '../../streak.js';
-import type { ReadBody } from '../data/store';
+import type { ReadBody } from '../data/reads';
 
 export const streakText = (s: Streak) => `🔥 ${s.current}-day streak`;
 

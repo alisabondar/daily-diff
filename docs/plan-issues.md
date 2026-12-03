@@ -90,5 +90,5 @@
 - **Site:** `frontPage` (`src/web/data/rank.ts`) applies three rules:
   - The top 3 are the highest-ranked highlights across all sections. Before, they came in section order, so models, tools and headlines always came before video.
   - For a reader who read the earlier day, a repeat is hidden, and an update stays on the page, labelled "Update", but out of the top 3.
-  - A day counts as read when it appears in `reads`: the reader finished the page or answered the quiz. Opening a day alone doesn't count yet.
+  - A day counts as read once the reader opens today's page. Per the user, 2026-12-03: opening records a `reads` row with no finished time or quiz score, in `src/web/data/reads.ts`. The streak still counts only finished or quizzed days (`streakDays`).
 - **Podcasts can be highlights** (the watch section), like videos. The "More holds non-highlight categories" test dropped its podcast case, and a new test covers this.

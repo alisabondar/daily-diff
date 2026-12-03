@@ -5,6 +5,7 @@ import { computeStreak, type Streak } from '../../streak.js';
 import { cachedDays } from './days.js';
 import { createGate } from './gate.js';
 import { loadLocal, saveLocal, type LocalFavorite, type LocalState } from './local.js';
+import { applyRead, streakDays, type ReadBody } from './reads.js';
 import { createBrowserClient, createReader, type Reader } from './supabase.js';
 
 /** localStorage, or null where it's blocked (private mode, sandboxed previews). */
@@ -18,7 +19,6 @@ export function browserStorage(): Storage | null {
   }
 }
 
-export type ReadBody = { kind: 'finished' } | { kind: 'quiz'; correct: number; total: number };
 
 export interface Store {
   state: LocalState;
@@ -96,12 +96,11 @@ export function StoreProvider({ children, onChange }: { children: ReactNode; onC
     },
     recordRead(date, body) {
       update((s) => {
-        const prev = s.reads.find((r) => r.date === date) ?? { date, finishedAt: null, quizCorrect: null, quizTotal: null };
-        const next = body.kind === 'finished' ? { ...prev, finishedAt: prev.finishedAt ?? Date.now() } : { ...prev, quizCorrect: body.correct, quizTotal: body.total };
-        return { ...s, reads: [...s.reads.filter((r) => r.date !== date), next] };
+        const reads = applyRead(s.reads, date, body, Date.now());
+        return reads === s.reads ? s : { ...s, reads };
       });
     },
-    streak: (today) => computeStreak(state.reads.map((r) => r.date), today),
+    streak: (today) => computeStreak(streakDays(state.reads), today),
   }), [state, update, reader, client, gate]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
