@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { PublishedStory } from '../../shared/published.js';
 import { mediaOf, StoryCard } from '../components/StoryCard';
 import { archiveRows } from '../data/archive';
@@ -9,6 +9,12 @@ const longDay = (d: string) => {
   const date = new Date(`${d}T12:00:00`);
   return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 };
+
+/** A story's title linking to its article (first link), in a new tab. */
+function ArticleLink({ story, children }: { story: PublishedStory; children: ReactNode }) {
+  const url = story.links[0]?.url;
+  return url ? <a href={url} target="_blank" rel="noreferrer" className="hover:underline">{children}</a> : <>{children}</>;
+}
 
 export function Archive() {
   const { reader, state } = useStore();
@@ -67,29 +73,29 @@ export function Archive() {
             {rows?.map(({ date, top, topSaved, saved: mine, opened }, i) => {
               const media = top ? mediaOf(top) : null;
               return (
-                <li key={date}>
-                  <a href={`#/d/${date}`} className="group block py-3.5">
-                    <span className="flex items-baseline justify-between gap-4">
-                      <span className="font-semibold group-hover:underline">{longDay(date)}</span>
-                      <span className="shrink-0 text-xs text-neutral-500">{i === 0 ? 'Latest' : opened ? <span title="You opened this day">✓ read</span> : null}</span>
-                    </span>
-                    {top && (
-                      <span className="mt-1 flex items-baseline gap-2 text-sm text-neutral-700 dark:text-neutral-300">
-                        <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 -translate-y-px rounded-full" style={{ background: topicColor(top.topic) }} />
-                        <span className="min-w-0">
+                <li key={date} className="py-3.5">
+                  <a href={`#/d/${date}`} className="group flex items-baseline justify-between gap-4">
+                    <span className="font-semibold group-hover:underline">{longDay(date)}</span>
+                    <span className="shrink-0 text-xs text-neutral-500">{i === 0 ? 'Latest' : opened ? <span title="You opened this day">✓ read</span> : null}</span>
+                  </a>
+                  {top && (
+                    <div className="mt-1 flex items-baseline gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                      <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 -translate-y-px rounded-full" style={{ background: topicColor(top.topic) }} />
+                      <span className="min-w-0">
+                        <ArticleLink story={top}>
                           {media && <span className="mr-1.5 text-xs font-semibold text-neutral-500">▶ {media.kind}</span>}
                           {top.title}
-                          {topSaved && <span className="ml-1.5 text-neutral-500" title="Saved">★</span>}
-                        </span>
+                        </ArticleLink>
+                        {topSaved && <span className="ml-1.5 text-neutral-500" title="Saved">★</span>}
                       </span>
-                    )}
-                    {mine.map((s) => (
-                      <span key={s.key} className="mt-1 flex items-baseline gap-2 text-sm text-neutral-500">
-                        <span aria-hidden="true" className="w-2 shrink-0 text-center text-xs text-neutral-500">★</span>
-                        <span className="min-w-0 truncate">{s.title}</span>
-                      </span>
-                    ))}
-                  </a>
+                    </div>
+                  )}
+                  {mine.map((s) => (
+                    <div key={s.key} className="mt-1 flex items-baseline gap-2 text-sm text-neutral-500">
+                      <span aria-hidden="true" className="w-2 shrink-0 text-center text-xs">★</span>
+                      <span className="min-w-0 truncate"><ArticleLink story={s}>{s.title}</ArticleLink></span>
+                    </div>
+                  ))}
                 </li>
               );
             })}
