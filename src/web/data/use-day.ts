@@ -3,6 +3,8 @@ import type { PublishedScrub } from '../../shared/published.js';
 import { useStore } from './store';
 
 /** Loads one day's scrub: `date`, or the latest published one when unset. */
+const RECHECK_MS = 15 * 60_000;
+
 export function useDay(date?: string) {
   const { reader } = useStore();
   const [latest, setLatest] = useState<string | null | undefined>(undefined);
@@ -12,7 +14,17 @@ export function useDay(date?: string) {
 
   useEffect(() => {
     if (!reader || date) return;
-    reader.dates().then((d) => setLatest(d[0] ?? null), (e: Error) => setError(e.message));
+    const check = () => reader.dates().then((d) => setLatest(d[0] ?? null), (e: Error) => setError(e.message));
+    check();
+    // A tab left open picks up the next digest on its own: recheck when it comes back into view, and every
+    // 15 minutes while visible. `latest` only changes when a new day is published, so nothing reloads otherwise.
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(onVisible, RECHECK_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(timer);
+    };
   }, [reader, date]);
   const shown = date ?? latest ?? null;
 
