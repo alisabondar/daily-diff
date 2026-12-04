@@ -29,7 +29,8 @@ export async function runS3(ctx: StageCtx): Promise<void> {
   for (const s of proposed) {
     const ids = s.itemIds.filter((id) => byId.has(id) && !assigned.has(id));
     ids.forEach((id) => assigned.add(id));
-    if (ids.length) final.push({ title: s.title, itemIds: ids });
+    // A one-item story keeps its item's own title: the model can write a headline for one item and list another's id.
+    if (ids.length) final.push({ title: ids.length === 1 ? byId.get(ids[0]!)!.title : s.title, itemIds: ids });
   }
   for (const item of items) {
     if (!assigned.has(item.id)) final.push({ title: item.title, itemIds: [item.id] });

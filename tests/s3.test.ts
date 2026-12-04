@@ -12,7 +12,7 @@ function storiesWithItems(db: ReturnType<typeof testDb>) {
   }));
 }
 
-test('post-validation: unknown ids dropped, duplicates keep first, missing ids become single stories, empty stories dropped', async () => {
+test('post-validation: unknown ids dropped, duplicates keep first, one-item stories take the item title, missing ids become single stories, empty stories dropped', async () => {
   const db = testDb();
   const d = seedDigest(db);
   const src = seedSource(db, { title: 'Blog' });
@@ -29,7 +29,7 @@ test('post-validation: unknown ids dropped, duplicates keep first, missing ids b
   await runS3(ctx(db, fake));
   expect(storiesWithItems(db)).toEqual([
     { title: 'AB release', itemIds: [a!.id, b!.id] },
-    { title: 'B again plus C', itemIds: [c!.id] },
+    { title: c!.title, itemIds: [c!.id] },
     { title: missing!.title, itemIds: [missing!.id] },
   ]);
   const after = db.select().from(digests).where(eq(digests.id, d.id)).get()!;
@@ -69,4 +69,28 @@ test('only items in the digest window are grouped', async () => {
   const fake = new FakeLlm({ group: () => ({ stories: [] }) });
   await runS3(ctx(db, fake));
   expect(storiesWithItems(db)).toEqual([{ title: inside.title, itemIds: [inside.id] }]);
+});
+
+test('a story left with one item takes that item\'s own title, so a headline written for another item cannot attach to it', async () => {
+  const db = testDb();
+  seedDigest(db);
+  const hf = seedSource(db, { title: 'Hugging Face Blog' });
+  const medium = seedSource(db, { title: 'Medium' });
+  const qwen = seedItem(db, hf.id, { title: 'Welcome Qwen 4: Cutting-edge intelligence on-device' });
+  const qwenPost = seedItem(db, medium.id, { title: 'Qwen 4 is out' });
+  const molmo = seedItem(db, hf.id, { title: 'Molmo 3: Bringing 3D understanding to an open VLM' });
+  // The model repeats the Qwen story and writes the next id along (Molmo's) for it.
+  const fake = new FakeLlm({
+    group: () => ({
+      stories: [
+        { title: 'Qwen 4 released for on-device use', itemIds: [qwen.id, qwenPost.id] },
+        { title: 'Qwen 4 Hugging Face release', itemIds: [molmo.id] },
+      ],
+    }),
+  });
+  await runS3(ctx(db, fake));
+  expect(storiesWithItems(db)).toEqual([
+    { title: 'Qwen 4 released for on-device use', itemIds: [qwen.id, qwenPost.id] },
+    { title: molmo.title, itemIds: [molmo.id] },
+  ]);
 });

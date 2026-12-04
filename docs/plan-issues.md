@@ -102,3 +102,10 @@
 
 - New view `scrub_top` (migration `20261203000003`, `security_invoker`, select for anon/authenticated): one top story per day, preferring stories that aren't plain repeats. `db:rls` checks that anon can read it and can't write it.
 - `archiveRows` (`src/web/data/archive.ts`, tested) builds each row: the top story with a topic-color dot and a ▶ label for media, a ★ if you saved it, your other saved stories from that day, and "✓ read" if you opened the day.
+
+## A one-item story takes its item's own title (bug fix, 2026-12-04)
+
+- On 2026-12-04 the site showed "Qwen 4 Hugging Face release" linking to the Molmo 3 post. In the Hugging Face feed, Molmo 3 is the entry right after Qwen 4, so the grouping model most likely repeated the Qwen story and wrote the next id along. The run kept no model output, so this can't be confirmed exactly.
+- S3's check (`src/pipeline/s3-group.ts`) dropped bad and repeated ids but always kept the model's headline. Now a story left with one item uses that item's own title. Multi-item stories keep the model's headline.
+- Cost: single-item stories no longer get the model's neutral rewording of the feed title.
+- The post-validation test in `tests/s3.test.ts` expected "B again plus C" to keep its headline after losing B; it now expects C's own title. A new test reproduces the Qwen/Molmo case.
