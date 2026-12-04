@@ -38,9 +38,13 @@ export interface Reader extends DayReader {
   tops(): Promise<PublishedStory[]>;
 }
 
+/** The first day readers see. Earlier days in the hosted database are test runs; favorites from them still load by key. */
+export const ARCHIVE_FROM = '2026-12-01';
+
 export function createReader(db: SupabaseClient): Reader {
   return {
     async day(date: string): Promise<PublishedScrub | null> {
+      if (date < ARCHIVE_FROM) return null;
       const head = ok(await db.from('scrubs').select('date, window_start, window_end').eq('date', date).maybeSingle()) as { window_start: number; window_end: number } | null;
       if (!head) return null;
       const stories = ok(await db.from('scrub_stories').select(STORY_COLS).eq('date', date).order('score', { ascending: false })) as StoryRow[];
@@ -54,17 +58,17 @@ export function createReader(db: SupabaseClient): Reader {
       };
     },
     async dates() {
-      return (ok(await db.from('scrubs').select('date').order('date', { ascending: false })) as { date: string }[]).map((r) => r.date);
+      return (ok(await db.from('scrubs').select('date').gte('date', ARCHIVE_FROM).order('date', { ascending: false })) as { date: string }[]).map((r) => r.date);
     },
     async search(q: string) {
-      const rows = ok(await db.from('scrub_stories').select(STORY_COLS).textSearch('fts', q, { type: 'websearch', config: 'english' }).order('date', { ascending: false }).limit(50));
+      const rows = ok(await db.from('scrub_stories').select(STORY_COLS).textSearch('fts', q, { type: 'websearch', config: 'english' }).gte('date', ARCHIVE_FROM).order('date', { ascending: false }).limit(50));
       return (rows as StoryRow[]).map(toStory);
     },
     async catalog() {
       return ok(await db.from('catalog_sources').select('key, pack, title, url, type, kind').order('pack').order('title')) as CatalogRow[];
     },
     async tops() {
-      return (ok(await db.from('scrub_top').select(STORY_COLS).order('date', { ascending: false })) as StoryRow[]).map(toStory);
+      return (ok(await db.from('scrub_top').select(STORY_COLS).gte('date', ARCHIVE_FROM).order('date', { ascending: false })) as StoryRow[]).map(toStory);
     },
     async storiesByKeys(keys: string[]) {
       if (keys.length === 0) return [];

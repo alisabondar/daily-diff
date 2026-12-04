@@ -138,3 +138,9 @@
   - The summarize prompt now says to write about the news, not the text given.
   - Run over this week's 145 live summaries, it trims 10 to their news sentences and drops 2.
   - Placeholder summaries in the s6 and scrub-mode tests ("s", "yes", "ok") are now full sentences.
+
+## Archive starts 2026-12-01 (user-requested, 2026-12-04)
+
+- The hosted database holds test runs from November: Nov 3–24 with 50–250 unranked stories a day, and Nov 28–30 with one story each.
+- `ARCHIVE_FROM` in `src/web/data/supabase.ts` keeps those days out of the archive list, the top stories, search and direct day links. Nothing is deleted.
+- Saved stories from those days still load by key. A reader who already opened one of those days may still have it cached in the browser.
