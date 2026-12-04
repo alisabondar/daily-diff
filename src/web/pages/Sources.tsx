@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Loading } from '../components/Loading';
 import { PACKS } from '../data/packs';
 import { PUBLIC_ENV } from '../data/public-env';
 import { useStore } from '../data/store';
@@ -11,7 +12,7 @@ export function Sources() {
   useEffect(() => {
     reader?.catalog().then(setCatalog, () => setCatalog([]));
   }, [reader]);
-  if (!catalog) return null;
+  if (!catalog) return <Loading label="loading sources…" />;
 
   const disabled = new Set(state.disabledSources);
   const togglePack = (id: string, on: boolean) => update((s) => ({ ...s, packs: on ? [...s.packs, id] : s.packs.filter((p) => p !== id) }), { settings: true });

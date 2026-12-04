@@ -109,3 +109,9 @@
 - S3's check (`src/pipeline/s3-group.ts`) dropped bad and repeated ids but always kept the model's headline. Now a story left with one item uses that item's own title. Multi-item stories keep the model's headline.
 - Cost: single-item stories no longer get the model's neutral rewording of the feed title.
 - The post-validation test in `tests/s3.test.ts` expected "B again plus C" to keep its headline after losing B; it now expects C's own title. A new test reproduces the Qwen/Molmo case.
+
+## Pages wait for their data before drawing (user-requested, 2026-12-04)
+
+- Pages drew partial content and then redrew. A signed-in reader's settings, saved stories and reads synced after the first paint, so Today could re-rank and Settings flipped from "Sign in" to the account. Archive drew dates, then filled in top and saved stories. Sources was blank, then full. Settings added its "N of M pass" line late.
+- `Account.ready` (`src/web/data/account.tsx`) is false until the saved session is read and, if signed in, the first sync has settled (success or error). `Shell` shows `<Loading />` until then.
+- Archive waits for dates, top stories and saved stories. Sources and Settings show `<Loading />` until their data arrives. The loader already fades in after 200ms, so fast loads show no flash.

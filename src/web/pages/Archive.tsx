@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PublishedStory } from '../../shared/published.js';
+import { Loading } from '../components/Loading';
 import { mediaOf, StoryCard } from '../components/StoryCard';
 import { archiveRows } from '../data/archive';
 import { useStore } from '../data/store';
@@ -21,8 +22,8 @@ export function Archive() {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<PublishedStory[] | null>(null);
   const [days, setDays] = useState<string[] | null>(null);
-  const [tops, setTops] = useState<PublishedStory[]>([]);
-  const [saved, setSaved] = useState<PublishedStory[]>([]);
+  const [tops, setTops] = useState<PublishedStory[] | null>(null);
+  const [saved, setSaved] = useState<PublishedStory[] | null>(null);
   const savedKeys = state.favorites.map((f) => f.key).join(',');
 
   useEffect(() => {
@@ -32,7 +33,8 @@ export function Archive() {
   useEffect(() => {
     reader?.storiesByKeys(savedKeys ? savedKeys.split(',') : []).then(setSaved, () => setSaved([]));
   }, [reader, savedKeys]);
-  const rows = days ? archiveRows(days, tops, saved, new Set(state.reads.map((r) => r.date))) : null;
+  // Draw the list once, with every day's top and saved stories, instead of filling rows in as each request lands.
+  const rows = days && tops && saved ? archiveRows(days, tops, saved, new Set(state.reads.map((r) => r.date))) : null;
 
   useEffect(() => {
     if (!q.trim() || !reader) return setHits(null);
@@ -69,6 +71,7 @@ export function Archive() {
         )
       ) : (
         <>
+          {!rows && <Loading label="loading the archive…" />}
           <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
             {rows?.map(({ date, top, topSaved, saved: mine, opened }, i) => {
               const media = top ? mediaOf(top) : null;
@@ -100,7 +103,7 @@ export function Archive() {
               );
             })}
           </ul>
-          {days?.length === 0 && <p className="py-10 text-center text-neutral-500">No digests yet. The first appears after the morning scrub.</p>}
+          {rows?.length === 0 && <p className="py-10 text-center text-neutral-500">No digests yet. The first appears after the morning scrub.</p>}
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Loading } from '../components/Loading';
 import { KeywordInput, TopicPicker } from '../components/Preferences';
 import { FRONT_PAGE_MAX, rankAll } from '../data/rank';
 import { useStore } from '../data/store';
@@ -22,11 +23,13 @@ const desc = 'text-sm text-neutral-500';
 
 export function Settings({ account }: { account?: ReactNode }) {
   const { state, update } = useStore();
-  const { scrub } = useDay();
+  const { latest, scrub, missing, error } = useDay();
   const all = scrub ? rankAll(scrub.stories, state) : null;
   const passing = all?.filter((x) => x.rank >= state.relevanceThreshold).length ?? 0;
   const level = levelFor(state.relevanceThreshold);
   const set = (patch: Partial<typeof state>) => update((s) => ({ ...s, ...patch }), { settings: true });
+  // Wait for today's stories so the filter's "N of M pass" line doesn't pop in after the page draws.
+  if (!scrub && !missing && !error && latest !== null) return <Loading label="loading settings…" />;
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>

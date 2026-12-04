@@ -9,6 +9,8 @@ const SYNCED_KEY = 'daily-diff:synced-user';
 export interface Account {
   user: { id: string; name: string } | null;
   syncing: boolean;
+  /** False until the saved sign-in is checked and, if signed in, the first sync has landed. Pages wait on it so they don't redraw. */
+  ready: boolean;
   error: string | null;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
@@ -33,13 +35,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const { client } = store;
   const [session, setSession] = useState<Session | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [checked, setChecked] = useState(false); // the saved session has been read
+  const [syncedFor, setSyncedFor] = useState<string | null>(null); // user whose sign-in sync has settled
   const [error, setError] = useState<string | null>(null);
   const userStore = useRef<UserStore | null>(null);
   const ready = useRef(false); // true once the sign-in merge has landed, so write-through doesn't race it
 
   useEffect(() => {
     if (!client) return;
-    client.auth.getSession().then(({ data }) => setSession(data.session));
+    client.auth.getSession().then(({ data }) => setSession(data.session), () => setSession(null)).finally(() => setChecked(true));
     const { data } = client.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, [client]);
@@ -61,7 +65,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (window.location.search) history.replaceState(null, '', window.location.pathname + window.location.hash);
       })
       .catch((e: Error) => setError(e.message))
-      .finally(() => setSyncing(false));
+      .finally(() => { setSyncing(false); setSyncedFor(userId); });
     // run once per signed-in user; store.state is read at that moment on purpose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, userId]);
@@ -77,6 +81,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const account: Account = {
     user: session ? { id: session.user.id, name: (session.user.user_metadata?.user_name as string | undefined) ?? session.user.email ?? 'you' } : null,
     syncing,
+    ready: !client || (checked && (!userId || syncedFor === userId)),
     error,
     async signIn() {
       const c = store.clientForSignIn();

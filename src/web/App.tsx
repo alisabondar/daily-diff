@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AccountPanel, DeleteAccount, SignInLink } from './components/Account';
-import { AccountProvider } from './data/account';
+import { Loading } from './components/Loading';
+import { AccountProvider, useAccount } from './data/account';
 import { StoreProvider, useStore } from './data/store';
 import { AllStories } from './pages/AllStories';
 import { Archive } from './pages/Archive';
@@ -47,6 +48,7 @@ const NAV = [
 function Shell() {
   const path = useHash();
   const { state } = useStore();
+  const { ready } = useAccount();
   const route = match(path);
   const isCurrent = (href: string) => href === '#' + path
     || (href === '#/archive' && (route?.page === 'digest' || (route?.page === 'all' && !!route.date)))
@@ -69,7 +71,9 @@ function Shell() {
         ))}
       </nav>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 leading-relaxed sm:px-6">
-        {!route ? (
+        {!ready ? (
+          <Loading />
+        ) : !route ? (
           <p>Not found.</p>
         ) : gated ? (
           <Onboarding onFinish={() => { window.location.hash = '#/'; }} signIn={<SignInLink />} />
