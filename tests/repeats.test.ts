@@ -71,3 +71,23 @@ test('with nothing published recently, or no model, nothing goes to the model', 
   expect(llm.calls).toHaveLength(0);
   expect((await markRepeats(scrub([s]), recent, null)).stories[0]!.repeat).toBeNull();
 });
+
+test('a story whose key was published before the lookback is re-keyed too (not marked a repeat), and learn items follow it', async () => {
+  const old = story('cccccccccccccccc', 'Ergo', 'https://a.example/old');
+  const out = await markRepeats(scrub([old], old.key), [], new FakeLlm({ repeats: none }), { publishedKeys: new Set([old.key]) });
+  const key = out.stories[0]!.key;
+  expect(key).not.toBe(old.key);
+  expect(key).toMatch(/^[0-9a-f]{16}$/);
+  expect(out.learn[0]!.relatedStoryKey).toBe(key);
+  expect(out.stories[0]!.repeat).toBeNull();
+});
+
+test('a link to a source\'s own homepage is not a repeat match (feeds that link every episode to the show page)', async () => {
+  const show = 'https://www.wsj.com/podcasts/tech-news-briefing';
+  const earlier: RecentStory[] = [{ key: 'dddddddddddddddd', date: '2026-12-02', title: 'Automakers scramble for hybrid cars', urls: [show] }];
+  const today = story('4444444444444444', 'Jensen Huang testifies to the Senate', 'https://wsj.com/podcasts/tech-news-briefing');
+  const llm = new FakeLlm({ repeats: none });
+  const out = await markRepeats(scrub([today]), earlier, llm, { homepages: new Set([show]) });
+  expect(out.stories[0]!.repeat).toBeNull();
+  expect(llm.calls[0]?.prompt).toContain('Jensen Huang testifies to the Senate');
+});

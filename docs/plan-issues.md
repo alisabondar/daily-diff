@@ -115,3 +115,14 @@
 - Pages drew partial content and then redrew. A signed-in reader's settings, saved stories and reads synced after the first paint, so Today could re-rank and Settings flipped from "Sign in" to the account. Archive drew dates, then filled in top and saved stories. Sources was blank, then full. Settings added its "N of M pass" line late.
 - `Account.ready` (`src/web/data/account.tsx`) is false until the saved session is read and, if signed in, the first sync has settled (success or error). `Shell` shows `<Loading />` until then.
 - Archive waits for dates, top stories and saved stories. Sources and Settings show `<Loading />` until their data arrives. The loader already fades in after 200ms, so fast loads show no flash.
+
+## Published stories no longer move between days; show homepages aren't repeat matches (bug fix, 2026-12-04)
+
+- **Moved rows.** `scrub_stories` is keyed by `key` alone, so publishing a key that already exists moves its row to the new day. The 2026-12-03 re-key only covered keys from the 3-day lookback. A week's audit found learn items on 12-01 and 12-02 pointing at stories that now sit on 12-03. Nov 28–30 have one story each, likely for the same reason.
+  - New `ScrubStore.publishedKeys(keys, date)`: which keys already exist on another day, at any distance. Supabase queries in chunks of 100.
+  - `markRepeats` re-keys those too, without marking them as repeats.
+  - The test `MemoryStore` now keeps keys unique across days, like the real table.
+- **False repeats.** WSJ Tech News Briefing and Hard Fork link every episode to the show's homepage, so 12-04's Jensen Huang story matched 12-03's hybrid-cars story. Links equal to a catalog source's own `url` no longer count as a shared link. The model check still runs for those stories.
+- **Not done:**
+  - Product Hunt `/products/<name>` pages can still match a different launch of the same product.
+  - The rows already moved haven't been repaired; their original days weren't recorded.

@@ -36,6 +36,15 @@ export function createSupabaseScrubStore(url: string, serviceKey: string): Scrub
       const rows = check(await db.from('scrub_stories').select('key, date, title, links').gte('date', fromDate).lt('date', beforeDate), 'read recent stories') as { key: string; date: string; title: string; links: { url: string }[] }[];
       return rows.map((r) => ({ key: r.key, date: r.date, title: r.title, urls: r.links.map((l) => l.url) }));
     },
+    async publishedKeys(keys: string[], date: string): Promise<Set<string>> {
+      const found = new Set<string>();
+      // In chunks, so the `in` filter keeps the request URL short.
+      for (let i = 0; i < keys.length; i += 100) {
+        const rows = check(await db.from('scrub_stories').select('key').in('key', keys.slice(i, i + 100)).neq('date', date), 'read published keys') as { key: string }[];
+        rows.forEach((r) => found.add(r.key));
+      }
+      return found;
+    },
     async upsertCatalog(rows: CatalogSource[]): Promise<void> {
       check(await db.from('catalog_sources').upsert(rows, { onConflict: 'key' }), 'upsert catalog');
       // Sources removed from the packs leave the catalog.

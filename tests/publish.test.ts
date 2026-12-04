@@ -30,12 +30,19 @@ class MemoryStore implements ScrubStore {
   constructor(public last: LastPublished | null = null) {}
   async lastPublished(before: string) { return this.last && this.last.date < before ? this.last : null; }
   async upsertScrub(s: PublishedScrub) {
+    // Keys are unique across days, as in the real table: upserting a key moves its row off any other day.
+    const incoming = new Set(s.stories.map((x) => x.key));
+    for (const [date, day] of this.scrubs) if (date !== s.date) this.scrubs.set(date, { ...day, stories: day.stories.filter((x) => !incoming.has(x.key)) });
     const prev = this.scrubs.get(s.date);
     const byKey = new Map((prev?.stories ?? []).map((x) => [x.key, x]));
     for (const x of s.stories) byKey.set(x.key, x);
     this.scrubs.set(s.date, { ...s, stories: [...byKey.values()] });
   }
   async upsertCatalog(rows: CatalogSource[]) { this.catalog = rows; }
+  async publishedKeys(keys: string[], date: string) {
+    const elsewhere = new Set([...this.scrubs.values()].filter((s) => s.date !== date).flatMap((s) => s.stories.map((x) => x.key)));
+    return new Set(keys.filter((k) => elsewhere.has(k)));
+  }
   async recentStories(from: string, before: string) {
     return [...this.scrubs.values()].filter((s) => s.date >= from && s.date < before)
       .flatMap((s) => s.stories.map((x) => ({ key: x.key, date: x.date, title: x.title, urls: x.links.map((l) => l.url) })));
@@ -124,5 +131,20 @@ test('the next day, stories already published are marked as repeats under new ke
     expect(x.repeat).toMatchObject({ date: '2026-10-28', update: false });
     expect(day1.map((d) => d.key)).not.toContain(x.key);
   }
+  expect(store.scrubs.get('2026-10-28')!.stories).toEqual(day1);
+});
+
+test('a story whose key was published before the repeat lookback gets a new key; the earlier day keeps its row', async () => {
+  const store = new MemoryStore();
+  await runScrub(opts(store));
+  const day1 = store.scrubs.get('2026-10-28')!.stories;
+  expect(day1.length).toBeGreaterThan(0);
+  // Pretend the days in between were published (empty), so 10-28 is outside the 3-day lookback.
+  store.last = { date: '2026-11-02', windowEnd: T0 };
+  __resetLockForTests();
+  await runScrub(opts(store, { now: () => new Date(T0 + 6 * DAY) }));
+  const later = store.scrubs.get('2026-11-03')!.stories;
+  expect(later.length).toBeGreaterThan(0);
+  for (const x of later) expect(day1.map((d) => d.key)).not.toContain(x.key);
   expect(store.scrubs.get('2026-10-28')!.stories).toEqual(day1);
 });

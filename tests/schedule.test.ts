@@ -38,7 +38,7 @@ test('daylight-saving transition days (2026-03-08 spring forward, 2026-11-01 fal
 
 const storeWith = (dates: string[]): ScrubStore => ({
   async lastPublished(before) { const d = dates.filter((x) => x < before).sort().at(-1); return d ? { date: d, windowEnd: 0 } : null; },
-  async upsertScrub() {}, async upsertCatalog() {}, async recentStories() { return []; },
+  async upsertScrub() {}, async upsertCatalog() {}, async recentStories() { return []; }, async publishedKeys() { return new Set<string>(); },
 });
 
 test('alreadyPublished is true only when that exact date is published', async () => {

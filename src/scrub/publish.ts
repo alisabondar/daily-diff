@@ -65,11 +65,14 @@ async function scrub({ store, config, llmFactory, now, fetchFn, profile = '', in
     await store.upsertCatalog(catalog);
     // Days go out oldest first, so each day's repeat check sees the days published just before it.
     const llm = llmFactory(config);
+    const homepages = new Set(catalog.map((c) => c.url));
     for (const d of built) {
       const from = new Date(`${d.date}T12:00:00Z`);
       from.setUTCDate(from.getUTCDate() - REPEAT_LOOKBACK_DAYS);
       const recent = await store.recentStories(from.toISOString().slice(0, 10), d.date);
-      await store.upsertScrub(await markRepeats(toPublished(db, d.id, { allowReddit: includeReddit }), recent, llm));
+      const day = toPublished(db, d.id, { allowReddit: includeReddit });
+      const publishedKeys = await store.publishedKeys(day.stories.map((s) => s.key), d.date);
+      await store.upsertScrub(await markRepeats(day, recent, llm, { publishedKeys, homepages }));
     }
     return built.map((d) => d.date);
   } finally {

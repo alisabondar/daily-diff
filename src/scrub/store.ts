@@ -14,4 +14,6 @@ export interface ScrubStore {
   upsertCatalog(rows: CatalogSource[]): Promise<void>;
   /** Stories published on days in [fromDate, beforeDate). */
   recentStories(fromDate: string, beforeDate: string): Promise<RecentStory[]>;
+  /** Which of `keys` are already published on a day other than `date`. Story keys are unique across days. */
+  publishedKeys(keys: string[], date: string): Promise<Set<string>>;
 }

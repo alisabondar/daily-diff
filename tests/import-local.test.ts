@@ -16,6 +16,7 @@ class MemScrubs implements ScrubStore {
   async upsertScrub(s: PublishedScrub) { this.scrubs.set(s.date, s); }
   async upsertCatalog(_rows: CatalogSource[]) {}
   async recentStories() { return []; }
+  async publishedKeys() { return new Set<string>(); }
 }
 class MemUser implements UserStore {
   constructor(public state: LocalState | null) {}
