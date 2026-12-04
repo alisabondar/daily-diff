@@ -93,3 +93,37 @@ test('topics are stored; an omitted topic or a missing story becomes other', asy
 test('the score prompt lists every topic', () => {
   for (const t of ['ai', 'dev-tools', 'security', 'infra', 'industry', 'research', 'other']) expect(scoreSystem('')).toContain(t);
 });
+
+test('categories follow the items: media stories stay media, news with a clip attached is not media, Product Hunt launches are tools', async () => {
+  const db = testDb();
+  const d = seedDigest(db, { stage: 3 });
+  type T = 'news' | 'blog' | 'podcast' | 'video' | 'community';
+  const story = (title: string, items: { type: T; url?: string; mediaUrl?: string }[]) => {
+    const s = db.insert(stories).values({ digestId: d.id, title }).returning().get();
+    for (const it of items) {
+      const item = seedItem(db, seedSource(db, { type: it.type }).id, { ...(it.url ? { url: it.url } : {}), ...(it.mediaUrl ? { mediaUrl: it.mediaUrl } : {}) });
+      db.insert(storyItems).values({ storyId: s.id, itemId: item.id }).run();
+    }
+    return s;
+  };
+  // Cases from 2026-12-01 to 12-04.
+  const senate = story('Jensen Huang at the Senate', [{ type: 'news' }, { type: 'news' }, { type: 'podcast' }]);
+  const lattice = story('Anthropic lattice research', [{ type: 'blog' }, { type: 'news' }, { type: 'video' }]);
+  // No audio file or video link: the model's call stands ("Lenny's Podcast on…" posts look like any article).
+  const medium = story('Podcast on functional programming and AI agents', [{ type: 'blog' }]);
+  const clip = story('Two Minute Papers on DeepMind', [{ type: 'video' }, { type: 'community' }]);
+  const episode = story('Hard Fork episode', [{ type: 'podcast' }]);
+  const launch = story('Muse Charm', [{ type: 'news', url: 'https://www.producthunt.com/products/muse-charm' }]);
+  const release = story('Gemma 4 video', [{ type: 'video' }]);
+  // Blog-type sources that publish episodes: the enclosure is audio, so these are podcasts. An image enclosure isn't.
+  const episode2 = story('Why LLMs may learn the scientific method', [{ type: 'blog', mediaUrl: 'https://api.substack.com/feed/podcast/1/ep.mp3' }]);
+  const newsletter = story('The Pulse', [{ type: 'blog', mediaUrl: 'https://substackcdn.com/image/fetch/cover.png' }]);
+  const short = story('OpenAI dot Short', [{ type: 'news', url: 'https://www.youtube.com/shorts/abc' }]);
+  const said = new Map([[senate.id, 'podcast'], [lattice.id, 'video'], [medium.id, 'podcast'], [clip.id, 'headline'], [episode.id, 'headline'], [launch.id, 'headline'], [release.id, 'model'],
+    [episode2.id, 'long-read'], [newsletter.id, 'podcast'], [short.id, 'headline']]);
+  const fake = new FakeLlm({ score: () => ({ scores: [...said].map(([storyId, category]) => ({ storyId, score: 5, category })) }) });
+  await runS4(ctx(db, fake));
+  const rows = byId(db);
+  expect([senate, lattice, medium, clip, episode, launch, release, episode2, newsletter, short].map((s) => rows.get(s.id)!.category))
+    .toEqual(['headline', 'long-read', 'podcast', 'video', 'podcast', 'tool', 'model', 'podcast', 'podcast', 'video']);
+});

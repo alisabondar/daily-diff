@@ -144,3 +144,19 @@
 - The hosted database holds test runs from November: Nov 3–24 with 50–250 unranked stories a day, and Nov 28–30 with one story each.
 - `ARCHIVE_FROM` in `src/web/data/supabase.ts` keeps those days out of the archive list, the top stories, search and direct day links. Nothing is deleted.
 - Saved stories from those days still load by key. A reader who already opened one of those days may still have it cached in the browser.
+
+## Categories held to what the items are (bug fix, 2026-12-04)
+
+- From 12-01 to 12-04 the model got some categories wrong:
+  - A Senate hearing story with ten news links and one podcast was labelled podcast.
+  - News stories with a clip attached (Anthropic's lattice research, OpenAI and AWS) were labelled video.
+  - All 16 Product Hunt launches on 12-02 were labelled headline, because Product Hunt is a `news` source.
+- `guardCategory` (`s4-score.ts`) checks the model's category against the items:
+  - An item is audio if its source is a podcast or its enclosure is an audio file. Blogs like Latent Space publish episodes this way.
+  - An item is video if its source is a video source or it links to YouTube or Vimeo.
+  - When every item (besides community discussions) is audio or video, the story is media. The model chooses video or podcast.
+  - A mix of media and other items isn't media; it falls back to the first other item's source category.
+  - Product Hunt stories are tools.
+  - With no media items at all, the model's call stands. "Podcast" posts without an audio file can't be told apart from articles.
+- Run over 668 stories from 12-01 to 12-04, it would change 26: 16 Product Hunt stories become tools, 5 mixed stories lose the media label, and 5 blog-hosted episodes become podcasts.
+- **Split stories: no change.** Each day has fewer than 500 items, so S3 groups the whole day in one call. Most "splits" are separate pieces about the same news (a podcast, an analysis, a benchmarks write-up), which the grouping rules keep apart on purpose. A second merge pass would cost a call a day and could over-merge, which already happened on 12-03.
