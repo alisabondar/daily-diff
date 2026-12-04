@@ -128,9 +128,9 @@ test('S6 in scrub mode summarizes exactly the selected stories', async () => {
   // 7 tools above threshold in one topic: perGroup 6 → 6 picked; one below threshold.
   const ids = [9, 9, 8, 8, 7, 7, 6].map((s) => mk(s, 'tool', 'dev-tools'));
   mk(2, 'tool', 'dev-tools');
-  const fake = new FakeLlm({ summarize: () => ({ summary: 'ok' }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'Ok.' }) });
   await runS6(ctx(db, fake, { scrub: NO_REDDIT }));
-  const summarized = db.select().from(stories).all().filter((s) => s.summary === 'ok').map((s) => s.id).sort((a, b) => a - b);
+  const summarized = db.select().from(stories).all().filter((s) => s.summary === 'Ok.').map((s) => s.id).sort((a, b) => a - b);
   expect(summarized).toEqual(ids.slice(0, 6).sort((a, b) => a - b));
   expect(db.select().from(digests).where(eq(digests.id, d.id)).get()!.stage).toBe(6);
 });

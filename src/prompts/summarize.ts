@@ -20,7 +20,8 @@ This story is an AI model release. Also:
     : `
 Do not include stats, pros or cons.`;
   return `You write summaries for a daily tech briefing.
-- summary: 1–2 plain sentences covering what happened and why it matters. Do not hype. Do not repeat the headline.${modelRules}
+- summary: 1–2 plain sentences covering what happened and why it matters. Do not hype. Do not repeat the headline.
+- Write about the news itself, never about the text you were given: do not mention excerpts, links, missing text or what you could verify. If the text is thin, summarize what it does say.${modelRules}
 Respond with JSON matching the schema.`;
 }
 

@@ -54,7 +54,7 @@ test('a stat must come from the item it cites', async () => {
     { url: 'https://a.dev', content: 'Scores 70 points.' },
     { url: 'https://b.dev', content: 'Nothing numeric.' },
   ]);
-  const fake = new FakeLlm({ summarize: () => ({ summary: 's', stats: [{ label: 'x', value: '70', sourceUrl: items[1]!.url }] }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'S.', stats: [{ label: 'x', value: '70', sourceUrl: items[1]!.url }] }) });
   await runS6(ctx(db, fake));
   expect(get(row.id).stats).toEqual([]);
 });
@@ -62,7 +62,7 @@ test('a stat must come from the item it cites', async () => {
 test('pros and cons are dropped without community text', async () => {
   const { db, story, get } = setup();
   const { row } = story({ category: 'model', score: 9, community: null }, [{}]);
-  const fake = new FakeLlm({ summarize: () => ({ summary: 's', pros: ['Invented'], cons: ['Invented'] }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'S.', pros: ['Invented'], cons: ['Invented'] }) });
   await runS6(ctx(db, fake));
   expect(get(row.id)).toMatchObject({ pros: null, cons: null });
 });
@@ -70,21 +70,21 @@ test('pros and cons are dropped without community text', async () => {
 test('non-model stories have null stats, pros and cons', async () => {
   const { db, story, get } = setup();
   const { row, items } = story({ category: 'tool', score: 9, community: 'c' }, [{ content: 'Version 3 is 2x faster.' }]);
-  const fake = new FakeLlm({ summarize: () => ({ summary: 's', stats: [{ label: 'x', value: '2x', sourceUrl: items[0]!.url }], pros: ['p'], cons: ['c'] }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'S.', stats: [{ label: 'x', value: '2x', sourceUrl: items[0]!.url }], pros: ['p'], cons: ['c'] }) });
   await runS6(ctx(db, fake));
-  expect(get(row.id)).toMatchObject({ summary: 's', stats: null, pros: null, cons: null });
+  expect(get(row.id)).toMatchObject({ summary: 'S.', stats: null, pros: null, cons: null });
 });
 
 test('stories below the threshold are not summarized', async () => {
   const { db, story, get } = setup();
   const { row: low } = story({ category: 'tool', score: 4 }, [{}]);
   const { row: high } = story({ category: 'tool', score: 5 }, [{}]);
-  const fake = new FakeLlm({ summarize: () => ({ summary: 'yes' }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'Yes.' }) });
   await runS6(ctx(db, fake));
   expect(fake.calls).toHaveLength(1);
   expect(fake.calls[0]!.tier).toBe('fast');
   expect(get(low.id).summary).toBeNull();
-  expect(get(high.id).summary).toBe('yes');
+  expect(get(high.id).summary).toBe('Yes.');
 });
 
 test('prompt includes source title, url, content (capped at 6000 total) and community', async () => {
@@ -93,7 +93,7 @@ test('prompt includes source title, url, content (capped at 6000 total) and comm
     { url: 'https://a.dev', content: 'a'.repeat(5000) },
     { url: 'https://b.dev', content: 'b'.repeat(5000) },
   ]);
-  const fake = new FakeLlm({ summarize: () => ({ summary: 's' }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'S.' }) });
   await runS6(ctx(db, fake));
   const p = fake.calls[0]!.prompt;
   expect(p).toContain('Lab Blog');
@@ -106,7 +106,7 @@ test('prompt includes source title, url, content (capped at 6000 total) and comm
 test('pros and cons are capped at 2 each', async () => {
   const { db, story, get } = setup();
   const { row } = story({ category: 'model', score: 9, community: 'Mixed reactions' }, [{ url: 'https://lab.dev/m', content: 'A model.' }]);
-  const fake = new FakeLlm({ summarize: () => ({ summary: 's', pros: ['a', 'b', 'c'], cons: ['x', 'y', 'z'] }) });
+  const fake = new FakeLlm({ summarize: () => ({ summary: 'S.', pros: ['a', 'b', 'c'], cons: ['x', 'y', 'z'] }) });
   await runS6(ctx(db, fake));
   expect(get(row.id)).toMatchObject({ pros: ['a', 'b'], cons: ['x', 'y'] });
 });
@@ -114,4 +114,43 @@ test('pros and cons are capped at 2 each', async () => {
 test('the summarize prompt asks for 1–2 sentences and at most 2 pros/cons', () => {
   expect(summarizeSystem(false)).toContain('1–2 plain sentences');
   expect(summarizeSystem(true)).toContain('at most 2 each');
+});
+
+test('a summary that talks about the source material instead of the news is dropped', async () => {
+  // Phrases from summaries published 2026-12-01 to 12-04.
+  const meta = [
+    'The briefing lists a Qwen 4 model release, but the linked source is a Molmo3 blog post, and no article text was provided.',
+    'Ramp rebuilt its tooling around agents, according to the excerpt provided.',
+    'OpenAI showed GPT-Live; details beyond what the title and channel indicate are not confirmed.',
+    'A new benchmark claims big gains, though I haven\'t verified its specific claims.',
+    'The model details cannot be verified from the material supplied.',
+  ];
+  for (const summary of meta) {
+    const { db, story, get } = setup();
+    const { row } = story({ category: 'tool', score: 9 }, [{ content: 'x' }]);
+    await runS6(ctx(db, new FakeLlm({ summarize: () => ({ summary }) })));
+    expect(get(row.id).summary, summary).toBeNull();
+  }
+});
+
+test('a summary cut off mid-sentence keeps its complete sentences, or is dropped when none are complete', async () => {
+  const cases: [string, string | null][] = [
+    ['Kent Beck describes augmented coding. He argues teams should separate immediate features from the', 'Kent Beck describes augmented coding.'],
+    ['He argues teams should separate immediate features from the', null],
+    ['The grant provided $5M to the lab. It ships in “Q3.”', 'The grant provided $5M to the lab. It ships in “Q3.”'],
+  ];
+  for (const [summary, want] of cases) {
+    const { db, story, get } = setup();
+    const { row } = story({ category: 'tool', score: 9 }, [{ content: 'x' }]);
+    await runS6(ctx(db, new FakeLlm({ summarize: () => ({ summary }) })));
+    expect(get(row.id).summary, summary).toBe(want);
+  }
+});
+
+test('only the sentences about the source material are dropped; the news sentences stay', async () => {
+  const { db, story, get } = setup();
+  const { row } = story({ category: 'tool', score: 9 }, [{ content: 'x' }]);
+  const summary = 'Google Research released MedGemma 2, an open model for health AI developers. It gives developers a free base for healthcare apps, though the provided material gives no independent evaluation.';
+  await runS6(ctx(db, new FakeLlm({ summarize: () => ({ summary }) })));
+  expect(get(row.id).summary).toBe('Google Research released MedGemma 2, an open model for health AI developers.');
 });

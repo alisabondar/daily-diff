@@ -126,3 +126,15 @@
 - **Not done:**
   - Product Hunt `/products/<name>` pages can still match a different launch of the same product.
   - The rows already moved haven't been repaired; their original days weren't recorded.
+
+## Grouping ids the model can't miscount; summaries about the source are trimmed (hardening, 2026-12-04)
+
+- **Grouping ids.** On 12-04, a run of headline stories each took the next item's link, as if the model counted on from consecutive ids instead of copying them.
+  - S3 now shows the model ids that aren't consecutive (`promptId`: `1000 + (i·7919 mod 9000)`, unique and never one apart within a 500-item chunk) and maps them back.
+  - A miscounted id names no item and is dropped, so the item becomes its own story under its own title.
+  - The two s3 tests that gave the fake database ids now read ids from the prompt; a new test covers a miscount.
+- **Summaries.** About 12 of 145 summaries from this week had a sentence about the material instead of the news, e.g. "in the excerpt provided", "the linked source is", "I haven't verified". One (Kent Beck, 12-03) was cut off mid-sentence.
+  - `cleanSummary` (in `s6-summarize.ts`) keeps only complete sentences that don't talk about the source; a summary with nothing left becomes null.
+  - The summarize prompt now says to write about the news, not the text given.
+  - Run over this week's 145 live summaries, it trims 10 to their news sentences and drops 2.
+  - Placeholder summaries in the s6 and scrub-mode tests ("s", "yes", "ok") are now full sentences.

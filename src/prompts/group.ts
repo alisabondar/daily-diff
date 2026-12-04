@@ -12,7 +12,8 @@ Rules:
 - Every item id you are given must appear in exactly one story. A story may contain a single item.
 Respond with JSON matching the schema.`;
 
-export function groupPrompt(lines: { item: Item; sourceTitle: string }[]): string {
-  const body = lines.map(({ item, sourceTitle }) => `${item.id} | ${sourceTitle} | ${item.title} | ${item.excerpt.slice(0, 200)}`).join('\n');
+/** `id` is the id the model sees for the item, not its database id (see `promptId` in s3-group). */
+export function groupPrompt(lines: { id: number; item: Item; sourceTitle: string }[]): string {
+  const body = lines.map(({ id, item, sourceTitle }) => `${id} | ${sourceTitle} | ${item.title} | ${item.excerpt.slice(0, 200)}`).join('\n');
   return `Items (id | source | title | excerpt):\n${body}`;
 }
